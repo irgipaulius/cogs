@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/irgipaulius/cogs/pkg/appcfg"
+	"github.com/irgipaulius/cogs/pkg/boot"
 	"github.com/irgipaulius/cogs/pkg/cfclient"
 	"github.com/irgipaulius/cogs/pkg/cfprovision"
 	"github.com/irgipaulius/cogs/pkg/cftoken"
@@ -35,10 +36,7 @@ type buildEnqueuer interface {
 // builds to rec. st and rec belong to cogs up and outlive this call: reconciles run
 // asynchronously, so they must not use a store this function opens and closes.
 func pullDeployQueueOnce(root string, ws workspace.Root, st *state.Store, rec buildEnqueuer) {
-	queueID := strings.TrimSpace(os.Getenv("COGS_DEPLOY_QUEUE_ID"))
-	if queueID == "" {
-		queueID = strings.TrimSpace(os.Getenv("COGS_CF_QUEUE_ID"))
-	}
+	queueID := deployQueueID(root)
 	if queueID == "" {
 		return
 	}
@@ -121,6 +119,23 @@ func handleDeployQueueMessages(root string, ws workspace.Root, st *state.Store, 
 		acks = append(acks, msg.LeaseID)
 	}
 	return acks
+}
+
+// deployQueueID is the deploy queue cogs up polls. Pull setup writes it to
+// cogs-up.env, possibly after cogs up started (first pull app installed from the
+// admin), so re-read that file while the id is still unknown.
+func deployQueueID(root string) string {
+	get := func() string {
+		if id := strings.TrimSpace(os.Getenv("COGS_DEPLOY_QUEUE_ID")); id != "" {
+			return id
+		}
+		return strings.TrimSpace(os.Getenv("COGS_CF_QUEUE_ID"))
+	}
+	if id := get(); id != "" {
+		return id
+	}
+	boot.LoadUpEnvIntoProcess(root)
+	return get()
 }
 
 func logQueuePullErr(msg string) {

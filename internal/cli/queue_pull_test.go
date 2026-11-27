@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/irgipaulius/cogs/pkg/boot"
 	"github.com/irgipaulius/cogs/pkg/cfqueue"
 	"github.com/irgipaulius/cogs/pkg/reconcile"
 	"github.com/irgipaulius/cogs/pkg/state"
@@ -70,4 +71,22 @@ func TestDeployQueueWithoutStoreLeavesMessages(t *testing.T) {
 	t.Setenv("COGS_DEPLOY_QUEUE_ID", "q1")
 	// Must return before any network call when there is no store to deliver to.
 	pullDeployQueueOnce(t.TempDir(), workspace.Root{}, nil, nil)
+}
+
+// Regression: the queue id was read from cogs-up.env only when cogs up started,
+// so after the first pull app was installed from the admin no build event was
+// polled until cogs up was restarted.
+func TestDeployQueueIDPicksUpLaterSetup(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("COGS_DEPLOY_QUEUE_ID", "")
+	t.Setenv("COGS_CF_QUEUE_ID", "")
+	if got := deployQueueID(root); got != "" {
+		t.Fatalf("before setup: %q", got)
+	}
+	if err := boot.WriteUpEnv(root, map[string]string{"COGS_DEPLOY_QUEUE_ID": "q-123"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := deployQueueID(root); got != "q-123" {
+		t.Fatalf("after setup: %q want q-123", got)
+	}
 }
