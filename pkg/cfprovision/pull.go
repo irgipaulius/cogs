@@ -64,22 +64,8 @@ func PullRootDirectory(wsRoot, appDir string, app appcfg.App) string {
 	return filepath.ToSlash(rel)
 }
 
-// PullBuildsDir is the directory Workers Builds runs in: root_directory inside the
-// app's git repository, or the app directory.
-func PullBuildsDir(appDir string, app appcfg.App) string {
-	rel := strings.Trim(strings.TrimSpace(app.RootDirectory), "/")
-	if rel == "" {
-		return appDir
-	}
-	for d := appDir; ; d = filepath.Dir(d) {
-		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
-			return filepath.Join(d, filepath.FromSlash(rel))
-		}
-		if filepath.Dir(d) == d {
-			return filepath.Join(appDir, filepath.FromSlash(rel))
-		}
-	}
-}
+// PullBuildsDir is the directory Workers Builds runs in (appcfg.BuildDir).
+func PullBuildsDir(appDir string, app appcfg.App) string { return appcfg.BuildDir(appDir, app) }
 
 var wranglerNameRE = regexp.MustCompile(`^\s*name\s*=\s*"([^"]*)"`)
 

@@ -133,6 +133,11 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		if err := gomod.CheckLocalReplace(appDir); err != nil {
 			return err
 		}
+		if cfg, err := appcfg.Load(appDir); err == nil {
+			if err := appcfg.CheckGoMain(appDir, cfg); err != nil {
+				return err
+			}
+		}
 		return cfprovision.PreflightPull(ctx, cfCfg, st, app, appDir)
 	}); err != nil {
 		return err
