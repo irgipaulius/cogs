@@ -1,6 +1,8 @@
 package api
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -96,8 +98,14 @@ func (s *Server) handleAppRemoveReconcile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	app, err := st.GetApp(name)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Already removed: deleting is idempotent, so a stale card's Delete
+		// succeeds instead of failing with "not found".
+		writeJSON(w, map[string]string{"status": "already removed"})
+		return
+	}
 	if err != nil {
-		writeAPIError(w, http.StatusNotFound, "app not found")
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	d := app.AppDesired
