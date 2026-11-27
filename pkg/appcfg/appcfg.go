@@ -35,6 +35,7 @@ type App struct {
 	WorkerName     string // Cloudflare Worker for static UI (split apps)
 	RootDirectory  string // monorepo path in git repo for builds
 	Backup         Backup
+	Requires       Requires
 }
 
 const (
@@ -99,6 +100,9 @@ func (a App) Validate() error {
 }
 
 func apply(a *App, key, raw string) error {
+	if ok, err := applyRequires(a, key, raw); ok {
+		return err
+	}
 	switch key {
 	case "name":
 		a.Name = unquote(raw)

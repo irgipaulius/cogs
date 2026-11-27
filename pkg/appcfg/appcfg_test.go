@@ -1,6 +1,7 @@
 package appcfg
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -71,5 +72,21 @@ func TestParseCombined(t *testing.T) {
 	}
 	if a.APIHost() != "cogs-admin.hyperreader.eu" {
 		t.Fatal(a.APIHost())
+	}
+}
+
+func TestParseRequires(t *testing.T) {
+	a, err := Parse("name = \"x\"\nrequires_check = [\"python3\", \"-c\", \"import sqlite3\"]\nrequires_freebsd = \"py311-sqlite3 py311-numpy\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Requires.Check) != 3 || strings.Join(a.Requires.Packages["freebsd"], ",") != "py311-sqlite3,py311-numpy" {
+		t.Fatalf("%+v", a.Requires)
+	}
+	if _, err := Parse("name = \"x\"\nrequires_freebsd = \"ok; rm -rf /\"\n"); err == nil {
+		t.Fatal("shell text accepted as a package name")
+	}
+	if _, err := Parse("name = \"x\"\nrequires_windows = \"x\"\n"); err == nil {
+		t.Fatal("unknown os accepted")
 	}
 }

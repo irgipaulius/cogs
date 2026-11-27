@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/appbuild"
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/gitrepo"
+	"github.com/irgipaulius/cogs/pkg/hostreq"
 	"github.com/irgipaulius/cogs/pkg/launch"
 	"github.com/irgipaulius/cogs/pkg/workspace"
 )
@@ -96,6 +98,16 @@ func doctorOne(root, dir string, a workspace.App, goWork string) []doctorFinding
 				Problem: "go.work does not include " + rel,
 				Fix:     "go work use " + rel,
 			})
+		}
+	}
+	if ac, err := appcfg.Load(dir); err == nil && ac.Requires.Declared() {
+		e := hostreq.NewEnsurer(nil)
+		if err := e.Check(context.Background(), dir, ac.Requires); err != nil {
+			fix := "declare requires_" + e.Host.OS + " packages in " + filepath.Join(a.Path, appcfg.Filename)
+			if argv := hostreq.InstallArgv(e.Host, ac.Requires.Packages[e.Host.OS]); argv != nil && len(ac.Requires.Packages[e.Host.OS]) > 0 {
+				fix = "as root: " + strings.Join(argv, " ") + " (or reconcile the app as root / with COGS_PKG_ESCALATE)"
+			}
+			out = append(out, doctorFinding{App: app, OK: false, Problem: "runtime requirements missing: " + err.Error(), Fix: fix})
 		}
 	}
 	m, err := launch.Load(dir)

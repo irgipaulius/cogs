@@ -18,6 +18,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/deploy"
 	"github.com/irgipaulius/cogs/pkg/gitconfig"
 	"github.com/irgipaulius/cogs/pkg/gomod"
+	"github.com/irgipaulius/cogs/pkg/hostreq"
 	"github.com/irgipaulius/cogs/pkg/launch"
 	"github.com/irgipaulius/cogs/pkg/release"
 	"github.com/irgipaulius/cogs/pkg/state"
@@ -132,6 +133,11 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		}
 		if err := gomod.CheckLocalReplace(appDir); err != nil {
 			return err
+		}
+		if ac, err := appcfg.Load(appDir); err == nil && ac.Requires.Declared() {
+			if err := hostreq.NewEnsurer(log).Ensure(ctx, appDir, ac.Requires); err != nil {
+				return err
+			}
 		}
 		return cfprovision.PreflightPull(ctx, cfCfg, st, app, appDir)
 	}); err != nil {
