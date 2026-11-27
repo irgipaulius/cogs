@@ -9,16 +9,23 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cfclient"
 	"github.com/irgipaulius/cogs/pkg/cftoken"
 )
 
 type ingressRule struct {
 	Hostname string `json:"hostname,omitempty"`
+	Path     string `json:"path,omitempty"`
 	Service  string `json:"service"`
+	// Kept as-is so rules CoGS did not write survive a merge.
+	OriginRequest json.RawMessage `json:"originRequest,omitempty"`
 }
 
 func ensureTunnelIngress(ctx context.Context, c *cfclient.Client, accountID, tunnelID, hostname, localService string) error {
+	if strings.TrimSpace(hostname) == "" {
+		return fmt.Errorf("tunnel ingress: empty hostname for %s (set zone and api_subdomain in %s)", localService, appcfg.Filename)
+	}
 	ingress, err := getTunnelIngress(ctx, c, accountID, tunnelID)
 	if err != nil {
 		ingress = nil
@@ -60,7 +67,9 @@ func mergeIngress(existing []ingressRule, hostname, localService string) []ingre
 			replaced = true
 			continue
 		}
-		if r.Service == "http_status:404" {
+		// Any rule without a hostname is a catch-all (a new tunnel starts with
+		// http_status:503); Cloudflare only accepts one, as the last rule.
+		if strings.TrimSpace(r.Hostname) == "" {
 			continue
 		}
 		out = append(out, r)
@@ -87,6 +96,8 @@ func tunnelCreateViaAPI(ctx context.Context, c *cfclient.Client, accountID, name
 	body := map[string]any{
 		"name":          name,
 		"tunnel_secret": base64.StdEncoding.EncodeToString(secret),
+		// Remote-managed: CoGS writes ingress through the API (configurations).
+		"config_src": "cloudflare",
 	}
 	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/cfd_tunnel", accountID)
 	out, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodPost, apiURL, body)
