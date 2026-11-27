@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/irgipaulius/cogs/pkg/adminstore"
+	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/reconcile"
 	"github.com/irgipaulius/cogs/pkg/state"
 )
@@ -100,7 +101,9 @@ func (s *Server) handleAppRemoveReconcile(w http.ResponseWriter, r *http.Request
 	app, err := st.GetApp(name)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Already removed: deleting is idempotent, so a stale card's Delete
-		// succeeds instead of failing with "not found".
+		// succeeds instead of failing with "not found", and clears what an
+		// older removal left behind.
+		_ = cockpit.ForgetApp(s.WorkspaceRoot, name)
 		writeJSON(w, map[string]string{"status": "already removed"})
 		return
 	}
