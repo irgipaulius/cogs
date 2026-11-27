@@ -4,7 +4,10 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cfclient"
@@ -20,17 +23,21 @@ func gcApp(ctx context.Context, st *state.Store, appID string) error {
 	if err != nil {
 		return err
 	}
-	c := &cfclient.Client{WSRoot: wsRoot}
-	if err := cfprovision.Teardown(ctx, c, st, appID); err != nil {
-		return err
-	}
+	// Stop the app first and delete its files, so cogs up neither keeps the
+	// tunnel connected (Cloudflare refuses to delete a connected tunnel) nor
+	// restarts the app while it is being removed.
 	if app.AppPath != "" {
 		dir := filepath.Join(wsRoot, filepath.FromSlash(app.AppPath))
+		stopAppProcesses(dir)
 		_ = os.RemoveAll(filepath.Join(dir, ".env"))
 		_ = os.RemoveAll(filepath.Join(dir, ".cogs"))
 	}
 	if app.GitRoot != "" {
 		_ = os.RemoveAll(filepath.Join(wsRoot, filepath.FromSlash(app.GitRoot)))
+	}
+	c := &cfclient.Client{WSRoot: wsRoot}
+	if err := cfprovision.Teardown(ctx, c, st, appID); err != nil {
+		return err
 	}
 	_ = os.RemoveAll(filepath.Join(wsRoot, ".cogs", "releases", appID))
 	_ = os.RemoveAll(filepath.Join(wsRoot, ".cogs", "worktrees", appID))
@@ -41,6 +48,39 @@ func gcApp(ctx context.Context, st *state.Store, appID string) error {
 	}
 	_ = st.ClearHostnames(appID)
 	return st.DeleteApp(appID)
+}
+
+// stopAppProcesses stops every process cogs up started for the app (API,
+// cloudflared), found by the pid files in <appDir>/.cogs/run. Removing an app
+// used to delete those pid files and leave the processes running.
+func stopAppProcesses(appDir string) {
+	files, _ := filepath.Glob(filepath.Join(appDir, ".cogs", "run", "*.pid"))
+	var procs []*os.Process
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		pid, err := strconv.Atoi(strings.TrimSpace(string(b)))
+		if err != nil || pid <= 1 || pid == os.Getpid() {
+			continue
+		}
+		p, err := os.FindProcess(pid)
+		if err != nil {
+			continue
+		}
+		if p.Signal(syscall.SIGTERM) != nil {
+			_ = p.Kill()
+		}
+		procs = append(procs, p)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for _, p := range procs {
+		for time.Now().Before(deadline) && p.Signal(syscall.Signal(0)) == nil {
+			time.Sleep(100 * time.Millisecond)
+		}
+		_ = p.Kill()
+	}
 }
 
 func pruneReleases(st *state.Store, appID string) error {

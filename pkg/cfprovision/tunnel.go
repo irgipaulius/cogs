@@ -83,6 +83,9 @@ func mergeIngress(existing []ingressRule, hostname, localService string) []ingre
 
 func deleteTunnel(ctx context.Context, c *cfclient.Client, accountID, tunnelID string) error {
 	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/cfd_tunnel/%s", accountID, tunnelID)
+	// Cloudflare refuses to delete a tunnel that still lists connections, and
+	// they linger for a while after cloudflared stops.
+	_, _ = c.Do(ctx, cftoken.ScopeAPI, http.MethodDelete, apiURL+"/connections", nil)
 	_, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodDelete, apiURL, nil)
 	return err
 }
