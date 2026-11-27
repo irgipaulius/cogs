@@ -10,8 +10,7 @@ import (
 
 func TestForReportsWranglerRejectionReason(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("COGS_HOME", home)
+	isolateWranglerHome(t, home)
 	t.Setenv("COGS_CF_API_TOKEN", "")
 	_ = os.MkdirAll(filepath.Join(home, ".wrangler"), 0o755)
 	r := Resolver{OAuth: func() (string, error) {

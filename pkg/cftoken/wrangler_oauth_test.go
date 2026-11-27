@@ -66,8 +66,7 @@ func TestMaintainOAuthAcrossTwoExpiries(t *testing.T) {
 	defer srv.Close()
 
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("COGS_HOME", home)
+	isolateWranglerHome(t, home)
 	cfg := filepath.Join(home, ".config", ".wrangler", "config", "default.toml")
 	if err := os.MkdirAll(filepath.Dir(cfg), 0o700); err != nil {
 		t.Fatal(err)
