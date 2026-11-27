@@ -142,7 +142,8 @@ func main() {
 
 With `cogs.app.toml`, `wrangler.toml` and `package.json` as above and a
 `public/index.html` that calls `https://notes-api.example.com`, this installs
-from the CoGS dashboard (**Add app** → repository).
+from the CoGS dashboard (**Add app** → repository) or, on the host, with
+`cogs add owner/notes --mode push --zone example.com --page notes`.
 
 ## Checklist
 
