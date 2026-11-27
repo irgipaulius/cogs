@@ -14,7 +14,10 @@ requires_alpine = "python3 py3-numpy"
 requires_darwin = "python numpy"
 ```
 
-The reconcile `validate` stage runs `requires_check`. If it fails:
+Each release snapshots the app's committed files next to its binary
+(`.cogs/releases/<app>/<commit>/app/`), and the `build_release` stage runs
+`requires_check` there, so the check and the packages always match the commit
+being deployed. If it fails:
 
 - CoGS running as root (or with `COGS_PKG_ESCALATE=sudo` / `doas`, used
   non-interactively) installs the packages for the host with `pkg` or `apt-get`,
@@ -27,3 +30,7 @@ The reconcile `validate` stage runs `requires_check`. If it fails:
 
 Package names are validated; `requires_*` never runs arbitrary root commands.
 `apk` and `brew` hosts get the command printed rather than run.
+
+At runtime an app finds its own committed files (scripts, assets) for the running
+release with `release.AppFile("scripts/worker.py")`; it falls back to the
+relative path under `go run` and in tests.

@@ -16,6 +16,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/githubauth"
+	"github.com/irgipaulius/cogs/pkg/hostreq"
 	"github.com/irgipaulius/cogs/pkg/gomod"
 	"github.com/irgipaulius/cogs/pkg/buildenv"
 	"github.com/irgipaulius/cogs/pkg/procspawn"
@@ -35,6 +36,8 @@ type Options struct {
 	// SkipIfUnchanged skips build/restart when commit matches current release binary.
 	SkipIfUnchanged bool
 	ForceRebuild    bool
+	// Log receives progress such as runtime requirement installs; optional.
+	Log io.Writer
 }
 
 // DeployBackend builds at commit, health-checks, activates release pointer, restarts app.
@@ -111,6 +114,17 @@ func DeployBackend(ctx context.Context, wsRoot string, opts Options) (detail str
 	}
 	if err := goBuild(ctx, wsRoot, appID, buildDir, outBin); err != nil {
 		return failDeploy(wsRoot, ev, err)
+	}
+	appFiles := release.AppFilesPath(wsRoot, appID, commit)
+	if err := snapshotAppFiles(ctx, buildDir, appFiles); err != nil {
+		return failDeploy(wsRoot, ev, err)
+	}
+	// Requirements come from the commit being deployed and are checked against
+	// its files, not the live directory's older checkout.
+	if rc, err := appcfg.Load(appFiles); err == nil && rc.Requires.Declared() {
+		if err := hostreq.NewEnsurer(opts.Log).Ensure(ctx, appFiles, rc.Requires); err != nil {
+			return failDeploy(wsRoot, ev, err)
+		}
 	}
 	// Smoke-test the candidate from the live app dir: .env (gitignored, so absent
 	// from the worktree) and relative data paths resolve exactly as after restart.
