@@ -279,6 +279,10 @@ func (w *statusWriter) Flush() {
 	}
 }
 
+// Unwrap lets http.ResponseController reach the underlying writer, so
+// streaming handlers can clear the server's write deadline.
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
 // ReadFile loads a persisted snapshot from another app process.
 func ReadFile(path string) (Snapshot, error) {
 	var s Snapshot
