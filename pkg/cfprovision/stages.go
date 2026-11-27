@@ -133,7 +133,16 @@ func ensurePullWorker(ctx context.Context, cfg Config, st *state.Store, app stat
 		Log:       cfg.Log,
 		DeployInitialUI: func() error {
 			_, err := DeployWorker(st.WSRoot(), appDir, pageHost, apiHost, "", m)
-			return err
+			if err == nil {
+				return nil
+			}
+			// Workers Builds builds the UI from now on; the host build is only a
+			// head start and must not block the install.
+			logf(cfg.Log, "host UI build failed (%v); deploying a placeholder page until the first Workers Build", err)
+			if perr := DeployPlaceholderWorker(st.WSRoot(), appDir, worker, pageHost); perr != nil {
+				return fmt.Errorf("%v; placeholder deploy also failed: %w", err, perr)
+			}
+			return nil
 		},
 	}); err != nil {
 		return err
