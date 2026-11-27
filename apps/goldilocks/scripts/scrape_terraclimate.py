@@ -53,6 +53,9 @@ def import_deps():
         raise ScrapeError("missing Python module: sqlite3 (install the app's requires_* packages)")
     try:
         import numpy  # noqa: F401
+        # netCDF4 imports certifi, but some OS packages (FreeBSD py311-netCDF4)
+        # do not depend on it; check it by name so the error names it.
+        import certifi  # noqa: F401
         import netCDF4  # noqa: F401
         import zstandard  # noqa: F401
     except ImportError as e:

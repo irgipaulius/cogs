@@ -47,7 +47,7 @@ TerraClimate 2016–2025. The app runs it every ~45 s; each run does one step:
    and precipitation) into `climate_tiles`. When all 180 bands are done the
    NetCDFs are deleted.
 
-It needs Python 3 with sqlite3, numpy, netCDF4 and zstandard. `cogs.app.toml`
+It needs Python 3 with sqlite3, numpy, netCDF4, certifi and zstandard. `cogs.app.toml`
 declares them (`requires_*`, see `docs/requires.md`), so CoGS checks and installs
 them during reconcile. `sh scripts/python.sh scripts/scrape_terraclimate.py --check`
 checks by hand; `COGS_PYTHON` picks the interpreter.

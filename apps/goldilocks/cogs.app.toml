@@ -10,9 +10,9 @@ port = 18788
 # The TerraClimate scraper (scripts/scrape_terraclimate.py) needs these; CoGS
 # checks and installs them during reconcile (docs/requires.md).
 requires_check = ["sh", "scripts/python.sh", "scripts/scrape_terraclimate.py", "--check"]
-requires_freebsd = "python311 py311-sqlite3 py311-numpy py311-netCDF4 py311-zstandard"
-requires_debian = "python3 python3-numpy python3-netcdf4 python3-zstandard"
-requires_alpine = "python3 py3-numpy py3-netcdf4 py3-zstandard"
+requires_freebsd = "python311 py311-sqlite3 py311-numpy py311-netCDF4 py311-zstandard py311-certifi"
+requires_debian = "python3 python3-numpy python3-netcdf4 python3-zstandard python3-certifi"
+requires_alpine = "python3 py3-numpy py3-netcdf4 py3-zstandard py3-certifi"
 d1_name = "cogs-goldilocks-edge"
 r2_bucket = "cogs-goldilocks-tiles"
 tunnel_name = "cogs-goldilocks"
