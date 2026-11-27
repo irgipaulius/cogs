@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/irgipaulius/cogs/apps/p5n/internal/spiral"
-	"github.com/irgipaulius/cogs/apps/p5n/internal/store"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/spiral"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/store"
 )
 
 const filterURL = "https://guest.park4night.com/services/V4.1/lieuxGetFilter.php"

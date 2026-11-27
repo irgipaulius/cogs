@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/irgipaulius/cogs/apps/p5n/internal/store"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/store"
 )
 
 type API struct {

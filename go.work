@@ -7,5 +7,5 @@ use (
 	./apps/admin
 	./apps/todo
 	./apps/goldilocks
-	./apps/p5n
+	./apps/park5night
 )

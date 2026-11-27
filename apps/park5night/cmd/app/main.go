@@ -13,11 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/irgipaulius/cogs/apps/p5n/internal/api"
-	"github.com/irgipaulius/cogs/apps/p5n/internal/bake"
-	"github.com/irgipaulius/cogs/apps/p5n/internal/db"
-	"github.com/irgipaulius/cogs/apps/p5n/internal/scraper"
-	"github.com/irgipaulius/cogs/apps/p5n/internal/store"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/api"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/bake"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/db"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/scraper"
+	"github.com/irgipaulius/cogs/apps/park5night/internal/store"
 	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/config"
 	"github.com/irgipaulius/cogs/pkg/cors"
@@ -37,7 +37,7 @@ func main() {
 	}
 	cmd := os.Args[1]
 	if cmd == "version" {
-		fmt.Println("p5n 0.1.0")
+		fmt.Println("park5night 0.1.0")
 		return
 	}
 	fs := flag.NewFlagSet(cmd, flag.ExitOnError)
@@ -174,7 +174,7 @@ func serve(ctx context.Context, envFile string) error {
 		publicDir = "public"
 	}
 	files := http.FileServer(http.Dir(publicDir))
-	origins := []string{"http://127.0.0.1:18790", "http://localhost:18790", "https://park5night.hyperreader.eu", "https://p5n.hyperreader.eu"}
+	origins := []string{"http://127.0.0.1:18790", "http://localhost:18790", "https://park5night.hyperreader.eu"}
 	if cfg.PublicPageOrigin != "" {
 		origins = append(origins, cfg.PublicPageOrigin)
 	}

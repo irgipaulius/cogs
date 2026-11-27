@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>p5n</title>
+  <title>park5night ops</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem; max-width: 42rem; }
@@ -11,13 +11,13 @@
   </style>
 </head>
 <body>
-  <h1>p5n</h1>
-  <p>Backend status. The map is <a href="https://park5night.hyperreader.eu">park5night.hyperreader.eu</a>.</p>
+  <h1>park5night</h1>
+  <p>The map stays at <a href="https://park5night.hyperreader.eu">park5night.hyperreader.eu</a> (R2 tiles). This page is the CoGS ops UI. Place queries go to the API.</p>
   <p>API: <code id="api"></code></p>
   <pre id="out">loading…</pre>
   <script>
-    const api = location.hostname === "p5n.hyperreader.eu"
-      ? "https://p5n-api.hyperreader.eu"
+    const api = location.hostname.endsWith("hyperreader.eu") && !location.hostname.includes("-api")
+      ? "https://park5night-api.hyperreader.eu"
       : "";
     document.getElementById("api").textContent = api || location.origin;
     fetch(api + "/api/stats").then(r => r.json()).then(j => {
