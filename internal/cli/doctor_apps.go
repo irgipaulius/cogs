@@ -46,7 +46,7 @@ func doctorWorkspace(root string, ws workspace.Root) []doctorFinding {
 	ports := map[int]string{}
 	for _, a := range ws.Apps {
 		dir := filepath.Join(root, a.Path)
-		out = append(out, doctorOne(dir, a, goWork)...)
+		out = append(out, doctorOne(root, dir, a, goWork)...)
 		m, err := launch.Load(dir)
 		if err != nil {
 			continue
@@ -76,7 +76,7 @@ func doctorWorkspace(root string, ws workspace.Root) []doctorFinding {
 	return out
 }
 
-func doctorOne(dir string, a workspace.App, goWork string) []doctorFinding {
+func doctorOne(root, dir string, a workspace.App, goWork string) []doctorFinding {
 	var out []doctorFinding
 	app := a.Name
 	if _, err := os.Stat(filepath.Join(dir, appcfg.Filename)); err != nil {
@@ -87,7 +87,9 @@ func doctorOne(dir string, a workspace.App, goWork string) []doctorFinding {
 		})
 	}
 	rel := "./" + filepath.ToSlash(a.Path)
-	if goWork != "" && !strings.Contains(goWork, rel) && !strings.Contains(goWork, a.Path) {
+	// go.work only covers modules of the workspace repository; an app installed from
+	// its own repository builds from its own go.mod.
+	if goWork != "" && !standaloneRepoApp(root, dir, a.Name) && !strings.Contains(goWork, rel) && !strings.Contains(goWork, a.Path) {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			out = append(out, doctorFinding{
 				App: app, OK: false,
@@ -254,4 +256,18 @@ func printDoctor(findings []doctorFinding) int {
 	}
 	fmt.Printf("doctor: %d problem(s)\n", fails)
 	return 1
+}
+
+// standaloneRepoApp reports whether the app at dir lives in its own git repository
+// (e.g. a clone under .cogs/clones) rather than in the workspace repository.
+func standaloneRepoApp(root, dir, name string) bool {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+		return true
+	}
+	repo := ""
+	if c, err := appcfg.Load(dir); err == nil {
+		repo = c.GitRepo
+	}
+	gitRoot := workspace.GitRootForApp(root, name, repo)
+	return filepath.Clean(gitRoot) != filepath.Clean(root)
 }
