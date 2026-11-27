@@ -101,20 +101,7 @@ func DeployBackend(ctx context.Context, wsRoot string, opts Options) (detail str
 	if err != nil {
 		return failDeploy(wsRoot, ev, err)
 	}
-	buildDir := appDir
-	if rel := strings.TrimSpace(cfg.RootDirectory); rel != "" {
-		buildDir = filepath.Join(wtRoot, filepath.FromSlash(rel))
-	} else {
-		relPath, err := filepath.Rel(gitRoot, appDir)
-		if err == nil && relPath != "." && !strings.HasPrefix(relPath, "..") {
-			buildDir = filepath.Join(wtRoot, relPath)
-		} else {
-			relPath, err = filepath.Rel(wsRoot, appDir)
-			if err == nil && relPath != "." {
-				buildDir = filepath.Join(wtRoot, relPath)
-			}
-		}
-	}
+	buildDir := worktreeBuildDir(wtRoot, gitRoot, appDir, cfg.RootDirectory)
 	if err := gomod.CheckLocalReplace(buildDir); err != nil {
 		return failDeploy(wsRoot, ev, err)
 	}
@@ -211,6 +198,20 @@ func failDeploy(wsRoot string, ev cockpit.DeployEvent, err error) (string, error
 	ev.Detail = err.Error()
 	_ = cockpit.RecordDeploy(wsRoot, ev)
 	return ev.Detail, err
+}
+
+// worktreeBuildDir maps the live app dir to the same module inside the commit worktree.
+// The worktree is a checkout of gitRoot, so the app's path relative to gitRoot is the
+// only correct mapping; an app at the repository root builds from the worktree root.
+func worktreeBuildDir(wtRoot, gitRoot, appDir, rootDirectory string) string {
+	if rel := strings.TrimSpace(rootDirectory); rel != "" {
+		return filepath.Join(wtRoot, filepath.FromSlash(rel))
+	}
+	rel, err := filepath.Rel(gitRoot, appDir)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return wtRoot
+	}
+	return filepath.Join(wtRoot, rel)
 }
 
 func goBuild(ctx context.Context, wsRoot, appID, appDir, outBin string) error {
