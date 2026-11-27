@@ -120,6 +120,7 @@ func serve(envFile string) error {
 		ReadTimeout:       5 * time.Minute,
 		WriteTimeout:      5 * time.Minute,
 	}
+	httpSrv.RegisterOnShutdown(srv.CloseStreams)
 	go func() {
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)

@@ -43,8 +43,8 @@ func (s *Server) handleReconcileStream(w http.ResponseWriter, r *http.Request, u
 		writeAPIError(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
+	startSSE(w)
+	done := s.streamsContext().Done()
 	write := func() {
 		b, _ := st.ExportAppsJSON()
 		fmt.Fprintf(w, "event: apps\ndata: %s\n\n", b)
@@ -58,6 +58,8 @@ func (s *Server) handleReconcileStream(w http.ResponseWriter, r *http.Request, u
 	for {
 		select {
 		case <-r.Context().Done():
+			return
+		case <-done:
 			return
 		case <-ch:
 			write()

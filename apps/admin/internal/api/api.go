@@ -32,6 +32,10 @@ type Server struct {
 
 	StateDB    *state.Store
 	Reconciler *reconcile.Manager
+
+	streamsOnce  sync.Once
+	streamsCtx   context.Context
+	closeStreams context.CancelFunc
 }
 
 func (s *Server) Handler(mux *http.ServeMux, spa http.Handler) {
@@ -41,9 +45,8 @@ func (s *Server) Handler(mux *http.ServeMux, spa http.Handler) {
 	mux.HandleFunc("POST /api/login", s.handleLogin)
 	mux.HandleFunc("POST /api/logout", s.handleLogout)
 	mux.HandleFunc("GET /api/me", s.auth(s.handleMe))
-	mux.HandleFunc("GET /api/metrics/latest", s.auth(s.handleMetricsLatest))
+	mux.HandleFunc("GET /api/metrics/history", s.auth(s.handleMetricsHistory))
 	mux.HandleFunc("GET /api/metrics/stream", s.auth(s.handleMetricsStream))
-	mux.HandleFunc("GET /api/cockpit", s.auth(s.handleCockpit))
 	mux.HandleFunc("GET /api/apps/{name}/logs", s.auth(s.handleAppLogs))
 	mux.HandleFunc("GET /api/apps/{name}/telemetry", s.auth(s.handleAppTelemetry))
 	mux.HandleFunc("GET /api/registry", s.auth(s.handleRegistry))
@@ -140,57 +143,6 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request, user *adminsto
 
 func (s *Server) supCall(req supervisor.Request) (supervisor.Response, error) {
 	return s.Supervisor.Call(req)
-}
-
-func (s *Server) handleMetricsLatest(w http.ResponseWriter, r *http.Request, user *adminstore.EffectiveUser) {
-	resp, err := s.supCall(supervisor.Request{Op: "metrics", Session: sessionFromRequest(r)})
-	if err != nil || !resp.OK {
-		http.Error(w, errMsg(resp, err), http.StatusBadGateway)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(resp.Data)
-}
-
-func (s *Server) handleMetricsStream(w http.ResponseWriter, r *http.Request, user *adminstore.EffectiveUser) {
-	fl, ok := w.(http.Flusher)
-	if !ok {
-		http.Error(w, "stream unsupported", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	sid := sessionFromRequest(r)
-	resp, err := s.supCall(supervisor.Request{Op: "cockpit", Session: sid})
-	if err == nil && resp.OK {
-		fmt.Fprintf(w, "event: history\ndata: %s\n\n", string(resp.Data))
-		fl.Flush()
-	}
-	tick := time.NewTicker(time.Second)
-	defer tick.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-tick.C:
-			resp, err := s.supCall(supervisor.Request{Op: "metrics_stream_hint", Session: sid})
-			if err != nil || !resp.OK {
-				continue
-			}
-			fmt.Fprintf(w, "event: tick\ndata: %s\n\n", string(resp.Data))
-			fl.Flush()
-		}
-	}
-}
-
-func (s *Server) handleCockpit(w http.ResponseWriter, r *http.Request, user *adminstore.EffectiveUser) {
-	resp, err := s.supCall(supervisor.Request{Op: "cockpit", Session: sessionFromRequest(r)})
-	if err != nil || !resp.OK {
-		http.Error(w, errMsg(resp, err), http.StatusBadGateway)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(resp.Data)
 }
 
 func (s *Server) handleAppLogs(w http.ResponseWriter, r *http.Request, user *adminstore.EffectiveUser) {

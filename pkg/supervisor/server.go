@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/irgipaulius/cogs/pkg/adminstore"
 	"github.com/irgipaulius/cogs/pkg/workspace"
@@ -58,7 +59,7 @@ func (s *Server) Run(ctx context.Context) error {
 				return err
 			}
 		}
-		go s.handleConn(conn)
+		go s.handleConn(ctx, conn)
 	}
 }
 
@@ -75,7 +76,7 @@ func listenUnix(path string) (net.Listener, error) {
 	return net.Listen("unix", path)
 }
 
-func (s *Server) handleConn(conn net.Conn) {
+func (s *Server) handleConn(ctx context.Context, conn net.Conn) {
 	defer conn.Close()
 	if !peerAllowed(conn) {
 		writeResp(conn, Response{OK: false, Error: "forbidden peer"})
@@ -91,7 +92,11 @@ func (s *Server) handleConn(conn net.Conn) {
 		writeResp(conn, Response{OK: false, Error: "bad json"})
 		return
 	}
-	resp := s.dispatch(context.Background(), req)
+	if req.Op == "metrics_watch" {
+		s.serveWatch(ctx, conn, req)
+		return
+	}
+	resp := s.dispatch(ctx, req)
 	writeResp(conn, resp)
 }
 
@@ -107,16 +112,12 @@ func (s *Server) dispatch(ctx context.Context, req Request) Response {
 		return Response{OK: false, Error: err.Error()}
 	}
 	switch req.Op {
-	case "metrics", "cockpit":
+	case "metrics_history":
 		if !user.HasPermission("*", adminstore.PermMetricsRead) {
 			return Response{OK: false, Error: "denied"}
 		}
-		return Response{OK: true, Data: encodeResponse(s.Metrics.Board(s.Registry))}
-	case "metrics_stream_hint":
-		if !user.HasPermission("*", adminstore.PermMetricsRead) {
-			return Response{OK: false, Error: "denied"}
-		}
-		return Response{OK: true, Data: encodeResponse(s.Metrics.LatestForStream())}
+		window := time.Duration(req.WindowSeconds) * time.Second
+		return Response{OK: true, Data: encodeResponse(s.Metrics.History(window, req.Points))}
 	case "telemetry":
 		if !user.HasPermission("*", adminstore.PermMetricsRead) && !user.HasPermission(req.App, adminstore.PermMetricsRead) {
 			return Response{OK: false, Error: "denied"}
