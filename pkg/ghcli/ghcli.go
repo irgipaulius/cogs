@@ -260,3 +260,24 @@ func RepoDatabaseID(ctx context.Context, fullName string) (int64, error) {
 	}
 	return id, nil
 }
+
+// RepoIdentity is the numeric GitHub ids Workers Builds needs to connect a repository.
+type RepoIdentity struct {
+	RepoID  string
+	Name    string
+	OwnerID string
+	Owner   string
+}
+
+// LookupRepoIdentity resolves repo and owner ids for owner/name via gh api.
+func LookupRepoIdentity(ctx context.Context, fullName string) (RepoIdentity, error) {
+	raw, err := run(ctx, "api", "repos/"+fullName, "--jq", "[.id, .name, .owner.id, .owner.login] | map(tostring) | join(\" \")")
+	if err != nil {
+		return RepoIdentity{}, err
+	}
+	f := strings.Fields(raw)
+	if len(f) != 4 || f[0] == "0" || f[2] == "0" {
+		return RepoIdentity{}, fmt.Errorf("repo ids for %s: unexpected %q", fullName, strings.TrimSpace(raw))
+	}
+	return RepoIdentity{RepoID: f[0], Name: f[1], OwnerID: f[2], Owner: f[3]}, nil
+}

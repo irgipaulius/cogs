@@ -1,4 +1,5 @@
-// Package cfbuilds wraps Cloudflare Workers Builds API (repo connections + triggers).
+// Package cfbuilds wraps the Cloudflare Workers Builds API (Git build configuration,
+// build tokens) and the deploy queue / event subscription pull mode relies on.
 package cfbuilds
 
 import (
@@ -7,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -18,6 +18,28 @@ type Client struct {
 	AccountID string
 	Token     string
 	HTTP      *http.Client
+	BaseURL   string // defaults to the Cloudflare v4 API
+}
+
+// APIError is a non-success Cloudflare API response.
+type APIError struct {
+	Method, Path string
+	Status       int
+	Codes        []int
+	Body         string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("cloudflare api %s %s: %s", e.Method, e.Path, e.Body)
+}
+
+func (e *APIError) hasCode(code int) bool {
+	for _, c := range e.Codes {
+		if c == code {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Client) do(method, path string, body any) ([]byte, error) {
@@ -32,7 +54,11 @@ func (c *Client) do(method, path string, body any) ([]byte, error) {
 		}
 		r = bytes.NewReader(b)
 	}
-	reqURL := apiBase + path
+	base := c.BaseURL
+	if base == "" {
+		base = apiBase
+	}
+	reqURL := base + path
 	req, err := http.NewRequest(method, reqURL, r)
 	if err != nil {
 		return nil, err
@@ -46,39 +72,21 @@ func (c *Client) do(method, path string, body any) ([]byte, error) {
 	defer resp.Body.Close()
 	out, _ := io.ReadAll(resp.Body)
 	var wrap struct {
-		Success bool            `json:"success"`
-		Errors  []map[string]any `json:"errors"`
-		Result  json.RawMessage `json:"result"`
+		Success bool `json:"success"`
+		Errors  []struct {
+			Code int `json:"code"`
+		} `json:"errors"`
+		Result json.RawMessage `json:"result"`
 	}
 	_ = json.Unmarshal(out, &wrap)
 	if !wrap.Success {
-		return nil, fmt.Errorf("cloudflare api %s %s: %s", method, path, string(out))
+		e := &APIError{Method: method, Path: path, Status: resp.StatusCode, Body: string(out)}
+		for _, x := range wrap.Errors {
+			e.Codes = append(e.Codes, x.Code)
+		}
+		return nil, e
 	}
 	return wrap.Result, nil
-}
-
-// RepoConnection upserts a GitHub repo connection. Returns connection uuid when present.
-func (c *Client) RepoConnection(providerAccountName, repoName string, repoID int64) (string, error) {
-	path := fmt.Sprintf("/accounts/%s/builds/repos/connections", c.AccountID)
-	body := map[string]any{
-		"provider_type":         "github",
-		"provider_account_name": providerAccountName,
-		"repo_name":             repoName,
-		"repo_id":               repoID,
-	}
-	b, err := c.do(http.MethodPut, path, body)
-	if err != nil {
-		return "", err
-	}
-	var result struct {
-		ID   string `json:"id"`
-		UUID string `json:"uuid"`
-	}
-	_ = json.Unmarshal(b, &result)
-	if result.UUID != "" {
-		return result.UUID, nil
-	}
-	return result.ID, nil
 }
 
 // WorkerScriptTag resolves the Workers Builds script tag (script id) for API paths.
@@ -105,25 +113,6 @@ func (c *Client) WorkerScriptTag(workerName string) (string, error) {
 		return s.Tag, nil
 	}
 	return "", fmt.Errorf("worker script %q not found — deploy the Worker once", workerName)
-}
-
-// Trigger configures build on branch for a worker script tag.
-func (c *Client) Trigger(scriptTag, branch, buildCmd, deployCmd, rootDir, repoConnectionUUID string) error {
-	path := fmt.Sprintf("/accounts/%s/builds/workers/%s/triggers", c.AccountID, url.PathEscape(scriptTag))
-	body := map[string]any{
-		"branch":         branch,
-		"build_command":  buildCmd,
-		"deploy_command": deployCmd,
-	}
-	if rootDir != "" {
-		body["root_directory"] = rootDir
-	}
-	if repoConnectionUUID != "" {
-		body["repo_connection_uuid"] = repoConnectionUUID
-		body["repo_connection_id"] = repoConnectionUUID
-	}
-	_, err := c.do(http.MethodPost, path, body)
-	return err
 }
 
 // EnsureDeployQueue returns queue id, creating by name when missing.
@@ -157,9 +146,20 @@ func (c *Client) EnsureDeployQueue(name string) (string, error) {
 	return created.QueueID, nil
 }
 
-// EnsureHTTPPullConsumer registers an HTTP pull consumer on the queue.
+// EnsureHTTPPullConsumer registers an HTTP pull consumer on the queue (once).
 func (c *Client) EnsureHTTPPullConsumer(queueID string) error {
 	path := fmt.Sprintf("/accounts/%s/queues/%s/consumers", c.AccountID, queueID)
+	if b, err := c.do(http.MethodGet, path, nil); err == nil {
+		var consumers []struct {
+			Type string `json:"type"`
+		}
+		_ = json.Unmarshal(b, &consumers)
+		for _, x := range consumers {
+			if x.Type == "http_pull" {
+				return nil
+			}
+		}
+	}
 	_, err := c.do(http.MethodPost, path, map[string]string{"type": "http_pull"})
 	if err != nil && strings.Contains(err.Error(), "already") {
 		return nil
@@ -168,8 +168,26 @@ func (c *Client) EnsureHTTPPullConsumer(queueID string) error {
 }
 
 // EnsureBuildEventSubscription sends Workers Builds events for one worker to the queue.
+// An existing subscription for the same worker and queue (whatever its name) is reused.
 func (c *Client) EnsureBuildEventSubscription(queueID, workerName string) error {
 	path := fmt.Sprintf("/accounts/%s/event_subscriptions/subscriptions", c.AccountID)
+	if b, err := c.do(http.MethodGet, path, nil); err == nil {
+		var subs []struct {
+			Source struct {
+				Type       string `json:"type"`
+				WorkerName string `json:"worker_name"`
+			} `json:"source"`
+			Destination struct {
+				QueueID string `json:"queue_id"`
+			} `json:"destination"`
+		}
+		_ = json.Unmarshal(b, &subs)
+		for _, s := range subs {
+			if s.Source.Type == "workersBuilds.worker" && s.Source.WorkerName == workerName && s.Destination.QueueID == queueID {
+				return nil
+			}
+		}
+	}
 	body := map[string]any{
 		"name":    "cogs-workers-builds-" + workerName,
 		"enabled": true,

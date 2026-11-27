@@ -133,3 +133,43 @@ func SaveDNSToken(wsRoot, zone, token string) error {
 	}
 	return os.WriteFile(registryPath(wsRoot), append(b, '\n'), 0o600)
 }
+
+func buildsTokenPath(wsRoot string) string {
+	return filepath.Join(cloudflareDir(wsRoot), "builds.token")
+}
+
+// BuildsToken returns the workspace Workers Builds API token (.cogs/cloudflare/builds.token).
+// Wrangler's OAuth session has no Workers Builds scope, so pull-mode setup needs this
+// (or COGS_CF_BUILDS_API_TOKEN / COGS_CF_API_TOKEN).
+func BuildsToken(wsRoot string) (string, error) {
+	if wsRoot == "" {
+		return "", os.ErrNotExist
+	}
+	return readTokenFile(buildsTokenPath(wsRoot))
+}
+
+// SaveBuildsToken stores the workspace Workers Builds API token (mode 0600).
+func SaveBuildsToken(wsRoot, token string) error {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return os.ErrInvalid
+	}
+	if err := os.MkdirAll(cloudflareDir(wsRoot), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(buildsTokenPath(wsRoot), []byte(token+"\n"), 0o600)
+}
+
+// BuildTokenChoice is the Workers Builds build token (uuid or name) chosen for this
+// install: COGS_CF_BUILD_TOKEN, else .cogs/cloudflare/build_token. Empty means
+// "use the account's only build token".
+func BuildTokenChoice(wsRoot string) string {
+	if v := strings.TrimSpace(os.Getenv("COGS_CF_BUILD_TOKEN")); v != "" {
+		return v
+	}
+	if wsRoot == "" {
+		return ""
+	}
+	v, _ := readTokenFile(filepath.Join(cloudflareDir(wsRoot), "build_token"))
+	return v
+}

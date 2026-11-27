@@ -94,10 +94,12 @@ Worker config is generated under `apps/todo/.cogs/generated/worker/wrangler.toml
 
 **Goldilocks** uses pull mode. One-time (and after repo changes):
 
-1. Install the **Cloudflare GitHub App** in the dashboard (API cannot do this): Workers & Pages → Builds → Connect.
+1. Install the **Cloudflare GitHub App** in the dashboard (API cannot do this): Workers & Pages → Builds → Connect, with access to the app's repository.
 2. On the **CoGS host** (same user as `cogs up` / admin): `gh auth login && gh auth setup-git` so Builds setup can resolve the repo (see [GitHub access](#github-access-workspace)).
-3. `cogs launch goldilocks -y` (flags after the app name work too: `cogs launch goldilocks -y`) — starts the API, deploys the Worker UI once with the real API hostname in `public/config.js`, then: repo connection, Builds trigger (`COGS_PUBLIC_API_URL=… npm run build`, `npx wrangler deploy` from `apps/goldilocks/`), queue **`cogs-deploys`**, **HTTP pull consumer**, and per-worker build event subscription.
-4. Queue id is written to **`.cogs/boot/cogs-up.env`** as `COGS_DEPLOY_QUEUE_ID=...` (only supervisor keys — do not put `COGS_LISTEN` there). **`cogs up`** loads whitelisted keys from that file (boot scripts source the same file). Restart `cogs up` after launch if it was already running.
+3. Save a **user-owned** Cloudflare API token with *Workers Builds Configuration: Edit*, *Workers Scripts: Read*, *Queues: Edit* and *Event Subscriptions: Edit* as `.cogs/cloudflare/builds.token` (mode 0600), or set `COGS_CF_BUILDS_API_TOKEN`. The Wrangler OAuth session has no Workers Builds scope. If the account has more than one Workers Builds *build token*, name the one to deploy with in `.cogs/cloudflare/build_token` (uuid or name) or `COGS_CF_BUILD_TOKEN`.
+4. The app commits its `wrangler.toml` (worker name, custom-domain route, `[assets]` = `pages_dir`) and a root `npm run build` that writes the UI using `COGS_PUBLIC_API_URL` / `COGS_PUBLIC_PAGE_ORIGIN` — Builds runs on a fresh clone, so nothing host-only is available.
+5. Install from the admin dashboard (reconcile) or run `cogs launch <app> -y`. Both deploy the Worker UI once when it does not exist yet, then connect the Worker to the repo (`npm run build` with the public hostnames as build variables, `npx wrangler deploy`, root directory = the app's path in its repo), the queue **`cogs-deploys`**, its **HTTP pull consumer**, and the per-worker build event subscription. Reconcile re-checks this on every run and only patches drift.
+6. Queue id is written to **`.cogs/boot/cogs-up.env`** as `COGS_DEPLOY_QUEUE_ID=...` (only supervisor keys — do not put `COGS_LISTEN` there). **`cogs up`** loads whitelisted keys from that file (boot scripts source the same file). Restart `cogs up` after launch if it was already running.
 
 `cogs up` polls the queue over HTTPS (outbound only). Match `workerName` + branch to app; success triggers backend-only deploy. Pull errors log once per distinct failure (check `.cogs/run/up.log`).
 

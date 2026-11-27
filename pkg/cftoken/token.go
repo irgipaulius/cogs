@@ -16,6 +16,9 @@ const (
 	ScopeDNS   Scope = "dns"
 	ScopeAPI   Scope = "api"
 	ScopeQueue Scope = "queue"
+	// ScopeBuilds is Workers Builds (repo connections, triggers) plus the deploy queue
+	// and build event subscription that pull mode wires up alongside them.
+	ScopeBuilds Scope = "builds"
 )
 
 // Resolver resolves Cloudflare API tokens.
@@ -42,6 +45,18 @@ func (r *Resolver) For(ctx context.Context, scope Scope) (string, error) {
 		}
 		if r.WSRoot != "" {
 			if t, err := workspace.DNSTokenForZone(r.WSRoot, ""); err == nil && t != "" {
+				return t, nil
+			}
+		}
+	case ScopeBuilds:
+		if t := strings.TrimSpace(os.Getenv("COGS_CF_BUILDS_API_TOKEN")); t != "" {
+			return t, nil
+		}
+		if t := strings.TrimSpace(os.Getenv("COGS_CF_API_TOKEN")); t != "" {
+			return t, nil
+		}
+		if r.WSRoot != "" {
+			if t, err := workspace.BuildsToken(r.WSRoot); err == nil && t != "" {
 				return t, nil
 			}
 		}

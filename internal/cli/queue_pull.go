@@ -10,6 +10,7 @@ import (
 
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cfclient"
+	"github.com/irgipaulius/cogs/pkg/cfprovision"
 	"github.com/irgipaulius/cogs/pkg/cftoken"
 	"github.com/irgipaulius/cogs/pkg/cfqueue"
 	"github.com/irgipaulius/cogs/pkg/deploy"
@@ -18,7 +19,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/workspace"
 )
 
-const defaultQueueName = "cogs-deploys"
+const defaultQueueName = cfprovision.DeployQueueName
 
 var (
 	queuePullLastErr string
