@@ -338,11 +338,10 @@ export default function App() {
     [reconcileApps],
   );
 
+  // CoGS state is the only source of the app list (board.apps); deploy history
+  // and metrics may still mention removed apps.
   const appsList = useMemo(() => {
-    const names = new Set();
-    (board?.latest?.apps || []).forEach((a) => names.add(a.name));
-    Object.keys(board?.deploy_meta || {}).forEach((n) => names.add(n));
-    (board?.registry?.apps || []).forEach((a) => names.add(a.app_name));
+    const names = new Set(board?.apps || []);
     (reconcileApps || []).forEach((a) => {
       if (a.present && a.id) names.add(a.id);
     });

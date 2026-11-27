@@ -1,6 +1,8 @@
 package supervisor
 
 import (
+	"sort"
+
 	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/state"
 )
@@ -15,6 +17,10 @@ type ProvisionUI struct {
 // DashboardState is the slow-changing part of the admin dashboard: deploys,
 // databases and provisioning. Live numbers travel as MetricsSample events.
 type DashboardState struct {
+	// Apps is the app list the dashboard shows: the apps in CoGS state, the
+	// only source of truth. Deploy history, metrics and the registry may still
+	// mention a removed app and must not bring its card back.
+	Apps         []string                   `json:"apps"`
 	DeployMeta   map[string]cockpit.AppMeta `json:"deploy_meta"`
 	DeployEvents []cockpit.DeployEvent      `json:"deploy_events"`
 	Registry     Registry                   `json:"registry"`
@@ -25,12 +31,23 @@ type DashboardState struct {
 func (r *MetricsRing) Dashboard(reg Registry) DashboardState {
 	meta, events := loadDeployMeta(r.wsRoot)
 	enrichDeployMetaFromLaunch(r.wsRoot, r.ws, meta)
+	prov := provisionFromState(r.wsRoot)
 	return DashboardState{
+		Apps:         appsFromProvision(prov),
 		DeployMeta:   meta,
 		DeployEvents: events,
 		Registry:     reg,
-		Provision:    provisionFromState(r.wsRoot),
+		Provision:    prov,
 	}
+}
+
+func appsFromProvision(prov map[string]ProvisionUI) []string {
+	apps := make([]string, 0, len(prov))
+	for id := range prov {
+		apps = append(apps, id)
+	}
+	sort.Strings(apps)
+	return apps
 }
 
 func provisionFromState(wsRoot string) map[string]ProvisionUI {
