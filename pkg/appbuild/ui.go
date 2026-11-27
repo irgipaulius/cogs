@@ -2,9 +2,13 @@ package appbuild
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+
+	"github.com/irgipaulius/cogs/pkg/fileutil"
 )
 
 const defaultFrontendDir = "frontend"
@@ -45,11 +49,35 @@ func nodeModulesMissing(dir string) bool {
 	return err != nil
 }
 
+// npm runs npm in dir. Output still streams to stdout/stderr (cogs up's log);
+// on failure the error quotes its last lines, so the dashboard shows why.
 func npm(dir string, extraEnv []string, args ...string) error {
 	cmd := exec.Command("npm", args...)
 	cmd.Dir = dir
 	cmd.Env = NpmEnv(extraEnv)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
+	tail := &fileutil.TailBuffer{Max: 8192}
+	cmd.Stdout = io.MultiWriter(os.Stdout, tail)
+	cmd.Stderr = io.MultiWriter(os.Stderr, tail)
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%w in %s: %s", err, dir, npmErrorSummary(tail))
+	}
+	return nil
+}
+
+// npmErrorSummary prefers npm's own "npm error" lines that say what failed.
+func npmErrorSummary(t *fileutil.TailBuffer) string {
+	all := t.Lines(200)
+	var picked []string
+	for _, l := range strings.Split(all, " | ") {
+		if strings.HasPrefix(l, "npm error Error:") || strings.HasPrefix(l, "npm error path") || strings.HasPrefix(l, "npm error command sh") || strings.HasPrefix(l, "npm ERR!") {
+			picked = append(picked, strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(l, "npm error"), "npm ERR!")))
+		}
+	}
+	if len(picked) > 0 {
+		if len(picked) > 4 {
+			picked = picked[:4]
+		}
+		return strings.Join(picked, " | ")
+	}
+	return t.Lines(6)
 }

@@ -251,8 +251,13 @@ func stage(st *state.Store, appID, runID, name string, log io.Writer, fn func() 
 	errMsg := ""
 	if err != nil {
 		status = "failed"
+		// Name the stage: soft stages' errors are joined into one message.
+		err = fmt.Errorf("%s: %w", name, err)
 		errMsg = err.Error()
+		fmt.Fprintf(log, "FAILED: %s\n", errMsg)
 		_ = st.SetConverged(appID, false, errMsg)
+	} else {
+		fmt.Fprintln(log, "ok")
 	}
 	_ = st.RecordStage(runID, name, status, "", errMsg)
 	if err != nil {

@@ -41,3 +41,28 @@ var errAuth = &stageErr{msg: "Authentication error [code: 10000]"}
 type stageErr struct{ msg string }
 
 func (e *stageErr) Error() string { return e.msg }
+
+// Regression: a failing stage wrote nothing to the reconcile log (only
+// "=== worker ===", then the next stage's "no migrations to run"), and joined
+// soft-stage errors did not say which stage failed.
+func TestStageLogsFailureWithStageName(t *testing.T) {
+	st, err := state.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	_ = st.SetDesired(state.AppDesired{ID: "demo", Present: true})
+	runID, _ := st.BeginRun("demo", "")
+	var log bytes.Buffer
+	err = stage(st, "demo", runID, "worker", &log, func() error { return errAuth })
+	if err == nil || err.Error() != "worker: Authentication error [code: 10000]" {
+		t.Fatalf("err %v", err)
+	}
+	if !bytes.Contains(log.Bytes(), []byte("FAILED: worker: Authentication error")) {
+		t.Fatalf("log %q", log.String())
+	}
+	app, _ := st.GetApp("demo")
+	if app.LastError != "worker: Authentication error [code: 10000]" {
+		t.Fatalf("last_error %q", app.LastError)
+	}
+}

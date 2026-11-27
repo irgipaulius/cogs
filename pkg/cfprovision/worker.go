@@ -2,12 +2,14 @@ package cfprovision
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/irgipaulius/cogs/pkg/appbuild"
 	"github.com/irgipaulius/cogs/pkg/appcfg"
+	"github.com/irgipaulius/cogs/pkg/fileutil"
 	"github.com/irgipaulius/cogs/pkg/launch"
 	"github.com/irgipaulius/cogs/pkg/workerwrangler"
 	"github.com/irgipaulius/cogs/pkg/wranglerexec"
@@ -53,11 +55,12 @@ func DeployWorker(wsRoot, appDir, pageHost, apiHost, releaseCommit string, m lau
 	if err != nil {
 		return "", err
 	}
-	cmd.Stdout = logFile
-	cmd.Stderr = logFile
+	tail := &fileutil.TailBuffer{Max: 8192}
+	cmd.Stdout = io.MultiWriter(logFile, tail)
+	cmd.Stderr = io.MultiWriter(logFile, tail)
 	if err := cmd.Run(); err != nil {
 		logFile.Close()
-		return "", fmt.Errorf("worker deploy: %w", err)
+		return "", fmt.Errorf("wrangler deploy: %w: %s (full output: %s)", err, tail.Lines(6), logPath)
 	}
 	_ = logFile.Close()
 	wranglerexec.RotateWorkspaceLog(logPath)
