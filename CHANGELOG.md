@@ -2,6 +2,7 @@
 
 ## v0.1.1 — unreleased
 
+- Admin dashboard metrics: one bounded `GET /api/metrics/history` load, then new samples over SSE (`/api/metrics/stream`) with `Last-Event-ID` resume. `/api/metrics/latest` (full 900-sample history on every poll) and `/api/cockpit` are removed.
 - `cogs launch` interactive deploy (Wrangler login, domain, Pages, tunnel, D1, R2, local server)
 - `apps/todo` (formerly examples/todo-app) with offline queue, image uploads, stress controls
 - Workspace orchestrator (`cogs.workspace.json`, `cogs apps list`, launch by app name)

@@ -44,6 +44,19 @@ cogs up    # or cogs up --foreground in Docker
 - **admin HTTP** → install/repos/auth on the admin process; unix socket → **supervisor** (metrics, SQL, redeploy/rollback).
 - Other apps **cannot** call the supervisor socket (peer executable check + session RBAC).
 
+## Live metrics
+
+The dashboard loads history once and then streams; it never polls.
+
+| API | Returns |
+|-----|---------|
+| `GET /api/metrics/history?window=<s>&points=<n>` | Host CPU/memory chart points averaged into buckets (default 300 over the last 15 min, at most 900), the newest full sample (`latest`, with per-app request counters) and a `cursor`. |
+| `GET /api/metrics/stream?since=<cursor>` (SSE) | `event: sample` — one new sample per second (host, per-app CPU/RSS/DB/blob sizes, request counters), `id: <cursor>`. `event: dashboard` — deploy meta/events, databases and provisioning, on connect and whenever they change. `event: reset` — the cursor can't be resumed (supervisor restarted, or the client was away more than 5 min); reload history. `: ping` comments every 15 s. |
+
+On reconnect `EventSource` sends `Last-Event-ID`, and the stream replays exactly the samples after it, so charts get no gaps or duplicates. Without a cursor the stream is live-only. Streams send `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` so Cloudflare and other proxies pass events through unbuffered, and they close when admin shuts down.
+
+The supervisor keeps 15 minutes of 1 Hz samples in memory and pushes new ones to the admin process over one long-lived socket call per open dashboard (`metrics_watch`); a watcher that falls behind is dropped and resumes from its cursor. Both endpoints need `metrics.read` on all apps.
+
 ## Deploy operations (dashboard)
 
 | UI | Supervisor op | Effect |
