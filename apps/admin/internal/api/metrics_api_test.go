@@ -61,7 +61,8 @@ func newMetricsFixture(t *testing.T) metricsFixture {
 
 	a := &Server{Store: store, Supervisor: &supervisor.Client{SocketPath: sock}}
 	mux := http.NewServeMux()
-	a.Handler(mux, http.NotFoundHandler())
+	spa := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("<!DOCTYPE html>")) })
+	a.Handler(mux, spa)
 	hs := httptest.NewServer(mux)
 	t.Cleanup(hs.Close)
 	f := metricsFixture{url: hs.URL, rootSID: rootSID, userSID: userSID, api: a}

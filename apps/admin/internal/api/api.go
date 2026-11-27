@@ -70,6 +70,11 @@ func (s *Server) Handler(mux *http.ServeMux, spa http.Handler) {
 	mux.HandleFunc("POST /api/users", s.auth(s.handleCreateUser))
 	mux.HandleFunc("PUT /api/users/{id}/grants", s.auth(s.handleSetGrants))
 	mux.HandleFunc("GET /api/audit", s.auth(s.handleAudit))
+	// Unknown API paths are a 404, not the SPA shell (so a stale client
+	// calling a removed endpoint gets a clear error instead of HTML).
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeAPIError(w, http.StatusNotFound, "no such API endpoint")
+	})
 	mux.Handle("/", spa)
 }
 
