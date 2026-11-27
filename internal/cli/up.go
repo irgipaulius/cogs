@@ -224,7 +224,7 @@ func runUp(root string, ws workspace.Root, noTunnel bool) error {
 			if st != nil && rec != nil {
 				views, _ := st.ListApps()
 				for _, v := range views {
-					if v.Present && !v.Converged {
+					if needsReconcileRetry(v) {
 						rec.Enqueue(v.ID, reconcile.Options{})
 					}
 				}
@@ -311,3 +311,7 @@ func removePIDFileIfOwn(pidPath string, pid int) {
 		_ = os.Remove(pidPath)
 	}
 }
+
+// needsReconcileRetry: every unconverged app is retried, including one being
+// removed. Retrying only present apps left a failed removal stuck forever.
+func needsReconcileRetry(v state.AppView) bool { return !v.Converged }
