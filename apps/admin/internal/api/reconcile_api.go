@@ -106,7 +106,9 @@ func (s *Server) handleAppRemoveReconcile(w http.ResponseWriter, r *http.Request
 		writeAPIError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	mgr.Enqueue(name, reconcile.Options{})
+	// RetryNow: a failed app is usually backing off, and Enqueue would drop
+	// the removal until the backoff expired.
+	mgr.RetryNow(name, reconcile.Options{})
 	writeJSON(w, map[string]string{"status": "remove queued"})
 }
 

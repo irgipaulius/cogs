@@ -11,7 +11,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { AppDetailView, RETRY_TIP, deployModeLabel } from './appDetail.jsx';
+import { AppDetailView, RETRY_TIP, DELETE_CONFIRM, deployModeLabel } from './appDetail.jsx';
 import { AddAppModal, AddAppTrigger } from './AddAppModal.jsx';
 import { CogsMark, CogsLogo } from './CogsMark.jsx';
 
@@ -359,7 +359,7 @@ export default function App() {
   }
 
   async function removeApp(name) {
-    if (!window.confirm(`Remove ${name} from CoGS?`)) return;
+    if (!window.confirm(DELETE_CONFIRM(name))) return;
     setActionErr('');
     try {
       await api(`/api/apps/${encodeURIComponent(name)}/remove`, { method: 'POST' });
@@ -609,6 +609,11 @@ export default function App() {
                           >
                             Retry now
                           </button>
+                          {me.is_root && row.id !== 'admin' && (
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeApp(row.id)}>
+                              Delete
+                            </button>
+                          )}
                         </div>
                         <p className="muted">Retries automatically every few minutes.</p>
                       </>
@@ -633,7 +638,16 @@ export default function App() {
                 const notReady = prov && !prov.ready;
                 const unhealthy = live && prov?.status === 'unhealthy';
                 return (
-                  <button key={name} type="button" className="app-card" onClick={() => go(`app/${name}/hosting`)}>
+                  <div
+                    key={name}
+                    role="button"
+                    tabIndex={0}
+                    className="app-card"
+                    onClick={() => go(`app/${name}/hosting`)}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) go(`app/${name}/hosting`);
+                    }}
+                  >
                     <div className="app-card-head">
                       <h4>{name}</h4>
                       <span className={`status-pill ${notReady || unhealthy ? 'down' : live ? 'live' : 'down'}`}>
@@ -665,7 +679,21 @@ export default function App() {
                     {meta.deploy_count > 0 && meta.last_deploy_at && (
                       <p className="muted">Last deploy {new Date(meta.last_deploy_at).toLocaleString()}</p>
                     )}
-                  </button>
+                    {me.is_root && name !== 'admin' && (
+                      <div className="install-actions">
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeApp(name);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

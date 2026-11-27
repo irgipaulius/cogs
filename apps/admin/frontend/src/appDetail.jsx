@@ -8,6 +8,10 @@ export const DEPLOY_MODE_LABEL = {
 };
 export const deployModeLabel = (m) => DEPLOY_MODE_LABEL[m || 'push'] || m;
 
+// Delete works in any state (failed, never deployed, retrying).
+export const DELETE_CONFIRM = (name) =>
+  `Delete ${name}? CoGS stops it and deletes what it created for it: its tunnel, DNS records, Worker, D1/R2, checkout (including its database), .env and releases. Your repository is not touched.`;
+
 // Reconcile failures are retried by cogs up; the button only skips the wait.
 export const RETRY_TIP =
   'CoGS retries failed reconciles by itself (about every 3 minutes, backing off up to 15 min). Retry now re-runs the whole reconcile immediately and changes nothing else; if the error says what to change, change that first.';
@@ -318,13 +322,13 @@ export function AppDetailView({
                 type="button"
                 className="btn btn-ghost"
                 onClick={() => {
-                  if (!window.confirm(`Remove ${app} from CoGS?`)) return;
+                  if (!window.confirm(DELETE_CONFIRM(app))) return;
                   api(`/api/apps/${encodeURIComponent(app)}/remove`, { method: 'POST' })
                     .then(() => go('apps'))
                     .catch((ex) => alert(ex.message));
                 }}
               >
-                Remove app
+                Delete app
               </button>
             </div>
           )}
