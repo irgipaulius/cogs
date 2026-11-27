@@ -150,7 +150,20 @@ func runUp(root string, ws workspace.Root, noTunnel bool) error {
 	stopLegacyLeaseWatchers(root, ws)
 	enqueueMonorepoRebuildIfNeeded(root, st, rec, ws)
 
+	// Apps installed (admin or CLI) while cogs up runs land in state.db; re-read
+	// them every tick so they are supervised and matched to build events without
+	// a restart.
+	refreshApps := func() {
+		if st == nil {
+			return
+		}
+		if merged, err := workspace.OverlayStateApps(ws, st); err == nil {
+			ws = merged
+		}
+	}
+
 	supervise := func(quiet bool) {
+		refreshApps()
 		reapChildren()
 		rotateUpLogInProcess(root)
 		ensureSupervisorRunning(root)

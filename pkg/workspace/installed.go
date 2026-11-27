@@ -45,18 +45,30 @@ func MergeInstalledFromState(wsRoot string, base Root) Root {
 	st, err := openStateStore(wsRoot)
 	if err == nil && st != nil {
 		defer st.Close()
-		views, err := st.ListApps()
-		if err == nil {
-			for _, v := range views {
-				if !v.Present || v.AppPath == "" {
-					continue
-				}
-				base = mergeOneApp(base, App{Name: v.ID, Path: v.AppPath, Description: "Managed by CoGS"})
-			}
-			return base
+		if merged, err := OverlayStateApps(base, st); err == nil {
+			return merged
 		}
 	}
 	return MergeInstalled(wsRoot, base)
+}
+
+// OverlayStateApps returns base with every present, installed app in st added or
+// updated. base is not modified, so a long-running caller can re-apply it to pick
+// up apps installed after it started.
+func OverlayStateApps(base Root, st *state.Store) (Root, error) {
+	views, err := st.ListApps()
+	if err != nil {
+		return base, err
+	}
+	out := base
+	out.Apps = append([]App(nil), base.Apps...)
+	for _, v := range views {
+		if !v.Present || v.AppPath == "" {
+			continue
+		}
+		out = mergeOneApp(out, App{Name: v.ID, Path: v.AppPath, Description: "Managed by CoGS"})
+	}
+	return out, nil
 }
 
 func mergeOneApp(base Root, a App) Root {
