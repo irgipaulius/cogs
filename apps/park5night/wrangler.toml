@@ -1,0 +1,10 @@
+name = "cogs-park5night"
+compatibility_date = "2024-06-01"
+workers_dev = false
+
+[[routes]]
+pattern = "park5night-ops.hyperreader.eu"
+custom_domain = true
+
+[assets]
+directory = "./public"

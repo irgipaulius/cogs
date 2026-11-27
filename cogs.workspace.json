@@ -22,6 +22,11 @@
       "name": "goldilocks",
       "path": "apps/goldilocks",
       "description": "Goldilocks climate map (SQLite cells, baked tiles, background scraper)"
+    },
+    {
+      "name": "park5night",
+      "path": "apps/park5night",
+      "description": "Park4Night places: resumable spiral scrape, SQLite, PMTiles bake to R2"
     }
   ]
 }
