@@ -2,10 +2,12 @@ package cfprovision
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/irgipaulius/cogs/pkg/appcfg"
@@ -62,16 +64,89 @@ func PullRootDirectory(wsRoot, appDir string, app appcfg.App) string {
 	return filepath.ToSlash(rel)
 }
 
-// CheckPullApp validates what Workers Builds needs from a pull-mode app before any API call.
+// PullBuildsDir is the directory Workers Builds runs in: root_directory inside the
+// app's git repository, or the app directory.
+func PullBuildsDir(appDir string, app appcfg.App) string {
+	rel := strings.Trim(strings.TrimSpace(app.RootDirectory), "/")
+	if rel == "" {
+		return appDir
+	}
+	for d := appDir; ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return filepath.Join(d, filepath.FromSlash(rel))
+		}
+		if filepath.Dir(d) == d {
+			return filepath.Join(appDir, filepath.FromSlash(rel))
+		}
+	}
+}
+
+var wranglerNameRE = regexp.MustCompile(`^\s*name\s*=\s*"([^"]*)"`)
+
+// wranglerWorkerName reads the top-level name from wrangler.toml.
+func wranglerWorkerName(path string) (string, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[") {
+			break
+		}
+		if m := wranglerNameRE.FindStringSubmatch(line); m != nil {
+			return m[1], nil
+		}
+	}
+	return "", nil
+}
+
+// CheckPullApp validates what Workers Builds needs from a pull-mode app before any
+// API call. Builds clones the repository and runs `npm run build` and
+// `npx wrangler deploy` in root_directory, so that directory must hold a
+// package.json with a build script and a wrangler.toml for this app's Worker.
 func CheckPullApp(appDir string, app appcfg.App, pageHost, apiHost string) error {
 	if pageHost == "" || apiHost == "" {
-		return fmt.Errorf("pull mode needs page and api hostnames (zone/subdomains in %s)", appcfg.Filename)
-	}
-	if _, err := os.Stat(filepath.Join(appDir, "wrangler.toml")); err != nil {
-		return fmt.Errorf("pull mode needs a committed wrangler.toml (worker name, custom domain route, [assets]) next to %s — Workers Builds deploys from the repo", appcfg.Filename)
+		return fmt.Errorf("pull mode needs page and api hostnames: set zone, page_subdomain and api_subdomain in %s", appcfg.Filename)
 	}
 	if strings.TrimSpace(app.GitRepo) == "" {
-		return fmt.Errorf("pull mode needs git_repo in %s", appcfg.Filename)
+		return fmt.Errorf("pull mode needs git_repo = \"owner/name\" in %s", appcfg.Filename)
+	}
+	dir := PullBuildsDir(appDir, app)
+	where := "the app directory"
+	if rel := strings.TrimSpace(app.RootDirectory); rel != "" {
+		where = "root_directory " + rel
+	}
+	worker := strings.TrimSpace(app.WorkerName)
+	if worker == "" {
+		worker = strings.TrimSpace(app.PagesProject)
+	}
+	wpath := filepath.Join(dir, "wrangler.toml")
+	name, err := wranglerWorkerName(wpath)
+	if err != nil {
+		return fmt.Errorf("pull mode: Workers Builds runs `%s` in %s, which has no wrangler.toml. Commit one there with name = %q, a custom_domain route for %s and an [assets] directory (see docs/app-authoring.md)", PullDeployCommand, where, worker, pageHost)
+	}
+	if worker != "" && name != worker {
+		return fmt.Errorf("pull mode: %s names Worker %q but %s has worker_name = %q; Workers Builds would deploy a different Worker. Use a wrangler.toml for this app in %s with name = %q", wpath, name, appcfg.Filename, worker, where, worker)
+	}
+	if err := checkBuildScript(filepath.Join(dir, "package.json")); err != nil {
+		return fmt.Errorf("pull mode: Workers Builds runs `%s` in %s: %v", PullBuildCommand, where, err)
+	}
+	return nil
+}
+
+func checkBuildScript(path string) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("no package.json there; commit one with a \"build\" script (it may only write config, e.g. \"node -e 0\")")
+	}
+	var pkg struct {
+		Scripts map[string]string `json:"scripts"`
+	}
+	if err := json.Unmarshal(b, &pkg); err != nil {
+		return fmt.Errorf("package.json: %v", err)
+	}
+	if strings.TrimSpace(pkg.Scripts["build"]) == "" {
+		return fmt.Errorf("package.json has no \"build\" script")
 	}
 	return nil
 }
