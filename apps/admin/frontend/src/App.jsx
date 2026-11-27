@@ -11,7 +11,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { AppDetailView } from './appDetail.jsx';
+import { AppDetailView, RETRY_TIP } from './appDetail.jsx';
 import { AddAppModal, AddAppTrigger } from './AddAppModal.jsx';
 import { CogsMark, CogsLogo } from './CogsMark.jsx';
 
@@ -583,11 +583,13 @@ export default function App() {
                           <button
                             type="button"
                             className="btn btn-primary btn-sm"
+                            title={RETRY_TIP}
                             onClick={() => triggerReconcile(row.id)}
                           >
-                            Reconcile
+                            Retry now
                           </button>
                         </div>
+                        <p className="muted">Retries automatically every few minutes.</p>
                       </>
                     )}
                   </div>

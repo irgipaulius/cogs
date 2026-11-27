@@ -78,7 +78,7 @@ func (s *Server) handleAppReconcile(w http.ResponseWriter, r *http.Request, user
 		writeAPIError(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
-	mgr.Enqueue(name, reconcile.Options{})
+	mgr.RetryNow(name, reconcile.Options{})
 	writeJSON(w, map[string]string{"status": "queued", "app": name})
 }
 

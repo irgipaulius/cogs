@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GeoMap } from './GeoMap.jsx';
 
+// Reconcile failures are retried by cogs up; the button only skips the wait.
+export const RETRY_TIP =
+  'CoGS retries failed reconciles by itself (about every 3 minutes, backing off up to 15 min). Retry now re-runs the whole reconcile immediately and changes nothing else; if the error says what to change, change that first.';
+
 const APP_TABS = [
   { id: 'hosting', label: 'Hosting' },
   { id: 'backups', label: 'Backups' },
@@ -298,8 +302,9 @@ export function AppDetailView({
                       alert(ex.message),
                     )
                   }
+                  title={RETRY_TIP}
                 >
-                  Reconcile
+                  Retry now
                 </button>
               )}
               <button

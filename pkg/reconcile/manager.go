@@ -43,8 +43,24 @@ func NewManager(st *state.Store) *Manager {
 }
 
 // Enqueue starts reconcile for appID (deduped per app, with exponential backoff after failures).
+// Enqueues while a failed app is backing off are dropped: the periodic
+// re-enqueue of unconverged apps is the automatic retry.
 func (m *Manager) Enqueue(appID string, opts Options) {
+	m.enqueue(appID, opts, false)
+}
+
+// RetryNow starts reconcile for appID immediately, skipping any failure backoff
+// (the admin "Retry now" button). It used to share Enqueue, so a click during
+// backoff silently did nothing.
+func (m *Manager) RetryNow(appID string, opts Options) {
+	m.enqueue(appID, opts, true)
+}
+
+func (m *Manager) enqueue(appID string, opts Options, force bool) {
 	m.mu.Lock()
+	if force {
+		delete(m.nextTry, appID)
+	}
 	if t, ok := m.nextTry[appID]; ok && time.Now().Before(t) {
 		m.mu.Unlock()
 		return
