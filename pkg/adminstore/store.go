@@ -74,10 +74,10 @@ type Session struct {
 
 // Grant ties a user to an app and permission.
 type Grant struct {
-	ID         int64
-	UserID     int64
-	AppName    string
-	Permission string
+	ID         int64  `json:"id,omitempty"`
+	UserID     int64  `json:"user_id,omitempty"`
+	AppName    string `json:"app_name"`
+	Permission string `json:"permission"`
 }
 
 // AuditLog entry.

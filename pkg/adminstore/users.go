@@ -184,6 +184,13 @@ func (s *Store) CreateUser(ctx context.Context, username, password string) (int6
 
 // SetGrants replaces grants for a user (non-root only).
 func (s *Store) SetGrants(ctx context.Context, userID int64, grants []Grant) error {
+	for i := range grants {
+		grants[i].AppName = strings.TrimSpace(grants[i].AppName)
+		grants[i].Permission = strings.TrimSpace(grants[i].Permission)
+		if grants[i].AppName == "" {
+			return fmt.Errorf("app name is required")
+		}
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
