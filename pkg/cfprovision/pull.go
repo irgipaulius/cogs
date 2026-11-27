@@ -11,7 +11,6 @@ import (
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/boot"
 	"github.com/irgipaulius/cogs/pkg/cfbuilds"
-	"github.com/irgipaulius/cogs/pkg/cftoken"
 	"github.com/irgipaulius/cogs/pkg/ghcli"
 	"github.com/irgipaulius/cogs/pkg/workspace"
 )
@@ -95,12 +94,11 @@ func SetupPullBuilds(ctx context.Context, in PullBuilds) error {
 	if worker == "" {
 		return fmt.Errorf("worker_name or pages_project required")
 	}
-	r := cftoken.Resolver{WSRoot: in.WSRoot}
-	token, err := r.For(ctx, cftoken.ScopeBuilds)
+	creds, err := ResolvePullCredentials(ctx, in.WSRoot, in.AccountID)
 	if err != nil {
 		return err
 	}
-	client := cfbuilds.Client{AccountID: in.AccountID, Token: token}
+	client := cfbuilds.Client{AccountID: in.AccountID, Token: creds.APIToken}
 
 	tag, err := client.WorkerScriptTag(worker)
 	if err != nil && in.DeployInitialUI != nil {
@@ -118,14 +116,6 @@ func SetupPullBuilds(ctx context.Context, in PullBuilds) error {
 	if err != nil {
 		return fmt.Errorf("github repo %s: %w", repoFull, err)
 	}
-	tokens, err := client.BuildTokens()
-	if err != nil {
-		return fmt.Errorf("builds tokens: %w", err)
-	}
-	buildToken, err := cfbuilds.PickBuildToken(tokens, workspace.BuildTokenChoice(in.WSRoot))
-	if err != nil {
-		return err
-	}
 	changed, err := client.ConnectWorker(tag, cfbuilds.GitRepository{
 		ProviderAccountID:   ids.OwnerID,
 		ProviderAccountName: ids.Owner,
@@ -136,7 +126,7 @@ func SetupPullBuilds(ctx context.Context, in PullBuilds) error {
 		BuildCommand:   PullBuildCommand,
 		DeployCommand:  PullDeployCommand,
 		RootDirectory:  PullRootDirectory(in.WSRoot, in.AppDir, app),
-		BuildTokenUUID: buildToken,
+		BuildTokenUUID: creds.BuildTokenUUID,
 		Env:            PullBuildEnv(in.PageHost, in.APIHost),
 	})
 	if err != nil {

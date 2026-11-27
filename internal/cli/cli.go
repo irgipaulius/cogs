@@ -109,7 +109,7 @@ Usage:
   cogs up [--foreground]          supervise apps and tunnels; writes .cogs/boot/cogs-up.sh
   cogs down                       stop the apps and tunnels cogs up started
   cogs remove <app>               remove app, Cloudflare resources, and local artifacts
-  cogs cf whoami | r2 | d1 | pages | worker | kv ...
+  cogs cf whoami | r2 | d1 | pages | worker | kv | builds ...
   cogs version
 
 `)

@@ -178,7 +178,7 @@ func PickBuildToken(tokens []BuildToken, want string) (string, error) {
 	}
 	switch len(tokens) {
 	case 0:
-		return "", fmt.Errorf("no Workers Builds build token — create one under Workers & Pages → a Worker → Settings → Builds → API token")
+		return "", fmt.Errorf("no Workers Builds build token — create one in the Cloudflare dashboard (Workers & Pages → a Worker → Settings → Builds → API token), then re-run")
 	case 1:
 		return tokens[0].UUID, nil
 	}
@@ -187,5 +187,5 @@ func PickBuildToken(tokens []BuildToken, want string) (string, error) {
 		names = append(names, t.Name)
 	}
 	sort.Strings(names)
-	return "", fmt.Errorf("several build tokens (%s) — choose one with COGS_CF_BUILD_TOKEN or .cogs/cloudflare/build_token", strings.Join(names, ", "))
+	return "", fmt.Errorf("several Workers Builds build tokens (%s) — choose one with `cogs cf builds use <name>` (or COGS_CF_BUILD_TOKEN)", strings.Join(names, ", "))
 }

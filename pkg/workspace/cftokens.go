@@ -173,3 +173,16 @@ func BuildTokenChoice(wsRoot string) string {
 	v, _ := readTokenFile(filepath.Join(cloudflareDir(wsRoot), "build_token"))
 	return v
 }
+
+// SaveBuildTokenChoice records which Workers Builds build token (uuid or name)
+// pull-mode apps deploy with (.cogs/cloudflare/build_token).
+func SaveBuildTokenChoice(wsRoot, choice string) error {
+	choice = strings.TrimSpace(choice)
+	if choice == "" {
+		return os.ErrInvalid
+	}
+	if err := os.MkdirAll(cloudflareDir(wsRoot), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(cloudflareDir(wsRoot), "build_token"), []byte(choice+"\n"), 0o600)
+}

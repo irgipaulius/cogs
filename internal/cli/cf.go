@@ -19,6 +19,8 @@ func cmdCF(args []string) error {
 		return cfWorker(args[1:])
 	case "kv":
 		return cfKV(args[1:])
+	case "builds":
+		return cfBuilds(args[1:])
 	default:
 		return fmt.Errorf("unknown cf subcommand %q", args[0])
 	}

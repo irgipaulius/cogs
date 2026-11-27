@@ -130,7 +130,10 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		if err := st.CheckHostnames(app.ID, app.PageSubdomain, app.APISubdomain, app.Zone); err != nil {
 			return err
 		}
-		return gomod.CheckLocalReplace(appDir)
+		if err := gomod.CheckLocalReplace(appDir); err != nil {
+			return err
+		}
+		return cfprovision.PreflightPull(ctx, cfCfg, st, app, appDir)
 	}); err != nil {
 		return err
 	}
