@@ -60,6 +60,12 @@ func TestConnectWorkerCreatesBuildConfig(t *testing.T) {
 	if post.Body["script_tag"] != "tag1" || post.Body["previews_enabled"] != false {
 		t.Fatalf("body %v", post.Body)
 	}
+	// Regression: Cloudflare answers 12002 "Invalid request body" when the create
+	// request has no previews_base_config, even with previews_enabled=false.
+	prev, ok := post.Body["previews_base_config"].(map[string]any)
+	if !ok || prev["build_token_uuid"] != "bt-1" || prev["deploy_command"] != "npx wrangler preview" {
+		t.Fatalf("previews_base_config %v", post.Body["previews_base_config"])
+	}
 	repo := post.Body["git_repository"].(map[string]any)
 	if repo["repo_id"] != "42" || repo["provider_account_id"] != "7" || repo["repo_name"] != "app" || repo["branch"] != "main" {
 		t.Fatalf("git_repository %v", repo)

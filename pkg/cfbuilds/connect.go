@@ -66,6 +66,13 @@ func (s Settings) body() map[string]any {
 	return ps
 }
 
+// previewBody is the Preview base config: production settings with the preview deploy command.
+func (s Settings) previewBody() map[string]any {
+	b := s.body()
+	b["deploy_command"] = "npx wrangler preview"
+	return b
+}
+
 func rootDir(d string) string {
 	d = strings.Trim(strings.TrimSpace(d), "/")
 	if d == "" {
@@ -128,7 +135,10 @@ func (c *Client) ConnectWorker(scriptTag string, repo GitRepository, s Settings)
 				"branch":                repo.Branch,
 			},
 			"production_settings": s.body(),
-			"previews_enabled":    false,
+			// The API rejects a create without previews_base_config ("Invalid request
+			// body"), even with Previews off.
+			"previews_enabled":     false,
+			"previews_base_config": s.previewBody(),
 		})
 		return err == nil, err
 	default:
