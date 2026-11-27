@@ -35,11 +35,7 @@ func DeployWorker(wsRoot, appDir, pageHost, apiHost, releaseCommit string, m lau
 			return worker, nil
 		}
 	}
-	_ = appbuild.RestoreTrackedUIArtifacts(appDir, m.PagesDir)
-	if err := appbuild.WritePageConfig(appDir, pageHost, apiHost, m); err != nil {
-		return "", err
-	}
-	if err := appbuild.Build(appDir, nil, true); err != nil {
+	if err := buildWorkerUI(appDir, pageHost, apiHost, m); err != nil {
 		return "", err
 	}
 	genDir, err := workerwrangler.WriteGenerated(appDir, worker, pageHost, pagesDistRel)
@@ -69,6 +65,21 @@ func DeployWorker(wsRoot, appDir, pageHost, apiHost, releaseCommit string, m lau
 		_ = os.WriteFile(marker, []byte(releaseCommit+"\n"), 0o644)
 	}
 	return worker, nil
+}
+
+// buildWorkerUI builds the UI into pages-dist with the public hostnames in its env, then
+// writes CoGS's config.js last: app builds commonly empty their out dir, which used to
+// delete the config written before the build.
+func buildWorkerUI(appDir, pageHost, apiHost string, m launch.Manifest) error {
+	_ = appbuild.RestoreTrackedUIArtifacts(appDir, m.PagesDir)
+	env := []string{
+		"COGS_PUBLIC_API_URL=https://" + apiHost,
+		"COGS_PUBLIC_PAGE_ORIGIN=https://" + pageHost,
+	}
+	if err := appbuild.Build(appDir, env, true); err != nil {
+		return err
+	}
+	return appbuild.WritePageConfig(appDir, pageHost, apiHost, m)
 }
 
 func deleteWorker(wsRoot, workerName string) error {
