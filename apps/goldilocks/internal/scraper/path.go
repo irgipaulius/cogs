@@ -14,7 +14,7 @@ func ResolveScriptPath(appRoot, configured string) string {
 	}
 	configured = strings.TrimSpace(configured)
 	if configured == "" {
-		configured = "scripts/scrape_chunk.py"
+		configured = DefaultScript
 	}
 	if filepath.IsAbs(configured) {
 		return configured

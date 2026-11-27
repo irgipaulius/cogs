@@ -38,4 +38,22 @@ Seed mount: `WIP_map/data/goldilocks.sqlite` → `/seed/goldilocks.sqlite` (firs
 
 ## Scraper
 
-`scripts/scrape_chunk.py` runs in the container every ~45s. Mount TerraClimate NetCDFs at `/tmp/tc` to fill level 3 (1/24°).
+`scripts/scrape_terraclimate.py` fills level 3 (1/24°, ~4.6 km) climate tiles from
+TerraClimate 2016–2025. The app runs it every ~45 s; each run does one step:
+
+1. download the next missing TerraClimate NetCDF (30 files, ~5 GB, resumable
+   `.part`) into `COGS_TC_PATH` (default `data/terraclimate`), then
+2. build one 1° latitude band per run (decade monthly means of (tmax+tmin)/2
+   and precipitation) into `climate_tiles`. When all 180 bands are done the
+   NetCDFs are deleted.
+
+It needs Python 3 with sqlite3, numpy, netCDF4 and zstandard. `cogs.app.toml`
+declares them (`requires_*`, see `docs/requires.md`), so CoGS checks and installs
+them during reconcile. `sh scripts/python.sh scripts/scrape_terraclimate.py --check`
+checks by hand; `COGS_PYTHON` picks the interpreter.
+
+A failing run exits non-zero without moving its cursor. The app reports each run
+as job `scraper` in `/health` (`degraded: true` with the error), and CoGS shows the
+app as **Unhealthy** in the dashboard. Failed runs back off up to 15 minutes.
+
+Tests: `python3 -m unittest discover -s scripts` (needs the modules above).

@@ -13,7 +13,7 @@ COPY apps/goldilocks/ ./
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/app ./cmd/app
 
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata wget python3 py3-pip py3-numpy netcdf-dev hdf5-dev g++ python3-dev \
+RUN apk add --no-cache ca-certificates tzdata wget python3 py3-pip py3-numpy py3-zstandard netcdf-dev hdf5-dev g++ python3-dev \
 	&& pip3 install --no-cache-dir --break-system-packages netCDF4 \
 	&& apk del g++ python3-dev py3-pip \
 	&& adduser -D -H -u 10001 cogs
@@ -32,7 +32,6 @@ ENV COGS_LISTEN=0.0.0.0:18788 \
 	COGS_DB_PATH=/data/goldilocks.db \
 	COGS_OBS=off \
 	COGS_PUBLIC_DIR=/app/public \
-	COGS_SCRAPER_SCRIPT=/app/scripts/scrape_chunk.py \
 	COGS_WORKDIR=/app
 
 EXPOSE 18788

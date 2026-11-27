@@ -7,3 +7,4 @@ data/*
 public/config.js
 seed/*.sqlite
 tc/
+__pycache__/

@@ -140,16 +140,14 @@ services:
       COGS_APP_NAME: goldilocks
       COGS_TELEMETRY_PATH: /data/telemetry.json
       COGS_PUBLIC_DIR: /app/public
-      COGS_SCRAPER_SCRIPT: /app/scripts/scrape_chunk.py
       COGS_WORKDIR: /app
       COGS_SEED_SQLITE: /seed/goldilocks.sqlite
       COGS_AREAS_JSON: /app/public/data/areas.json
-      COGS_TC_PATH: /tc
+      COGS_TC_PATH: /data/terraclimate
     volumes:
       - ./apps/goldilocks/data:/data
       - ./apps/goldilocks/.cogs/run:/run/cogs
       - ${GOLDILOCKS_SEED_SQLITE:-./apps/goldilocks/seed/goldilocks.sqlite}:/seed/goldilocks.sqlite:ro
-      - /tmp/tc:/tc:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18788/health"]
       interval: 15s

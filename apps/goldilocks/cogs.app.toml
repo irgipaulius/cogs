@@ -7,6 +7,12 @@ page_subdomain = "goldilocks"
 api_subdomain = "goldilocks-api"
 bind_host = "127.0.0.1"
 port = 18788
+# The TerraClimate scraper (scripts/scrape_terraclimate.py) needs these; CoGS
+# checks and installs them during reconcile (docs/requires.md).
+requires_check = ["sh", "scripts/python.sh", "scripts/scrape_terraclimate.py", "--check"]
+requires_freebsd = "python311 py311-sqlite3 py311-numpy py311-netCDF4 py311-zstandard"
+requires_debian = "python3 python3-numpy python3-netcdf4 python3-zstandard"
+requires_alpine = "python3 py3-numpy py3-netcdf4 py3-zstandard"
 d1_name = "cogs-goldilocks-edge"
 r2_bucket = "cogs-goldilocks-tiles"
 tunnel_name = "cogs-goldilocks"

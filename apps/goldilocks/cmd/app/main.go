@@ -232,13 +232,9 @@ func serve(ctx context.Context, envFile string) error {
 
 	scrapeCtx, scrapeCancel := context.WithCancel(context.Background())
 	defer scrapeCancel()
-	scriptPath := os.Getenv("COGS_SCRAPER_SCRIPT")
-	if scriptPath == "" {
-		scriptPath = "scripts/scrape_chunk.py"
-	}
 	(&scraper.Runner{
 		Store:      st,
-		ScriptPath: scriptPath,
+		ScriptPath: os.Getenv("COGS_SCRAPER_SCRIPT"),
 		TCPath:     os.Getenv("COGS_TC_PATH"),
 		DBPath:     cfg.DBPath,
 		Interval:   45 * time.Second,
