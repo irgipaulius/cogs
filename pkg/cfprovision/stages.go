@@ -87,15 +87,14 @@ func EnsureWorker(ctx context.Context, cfg Config, st *state.Store, app state.Ap
 	if err != nil {
 		return err
 	}
-	if appCfg.DeployMode == appcfg.DeployPull {
-		return nil
-	}
-	pageHost, _ := Hosts(app, m)
+	pageHost, apiHost := Hosts(app, m)
 	if pageHost == "" {
 		return nil
 	}
+	if appCfg.DeployMode == appcfg.DeployPull {
+		return ensurePullWorker(ctx, cfg, st, app, appDir, appCfg, m, pageHost, apiHost)
+	}
 	releaseCommit, _ := release.ReadCurrent(st.WSRoot(), app.ID)
-	_, apiHost := Hosts(app, m)
 	worker, err := DeployWorker(st.WSRoot(), appDir, pageHost, apiHost, releaseCommit, m)
 	if err != nil {
 		return err
@@ -104,6 +103,45 @@ func EnsureWorker(ctx context.Context, cfg Config, st *state.Store, app state.Ap
 	_ = st.RecordOwned(app.ID, "worker", worker, string(wmeta))
 	_ = st.ClaimHostname(app.ID, strings.ToLower(pageHost), "page")
 	logf(cfg.Log, "worker %s", worker)
+	return nil
+}
+
+// ensurePullWorker gives a pull-mode app its Worker: one host-built UI deploy when the
+// Worker does not exist yet, then Workers Builds owns every later UI deploy.
+func ensurePullWorker(ctx context.Context, cfg Config, st *state.Store, app state.AppView, appDir string, appCfg appcfg.App, m launch.Manifest, pageHost, apiHost string) error {
+	if err := CheckPullApp(appDir, appCfg, pageHost, apiHost); err != nil {
+		return err
+	}
+	if cfg.Client == nil {
+		cfg.Client = &cfclient.Client{WSRoot: st.WSRoot()}
+	}
+	accountID, err := cfg.Client.AccountID(ctx)
+	if err != nil {
+		return err
+	}
+	worker := strings.TrimSpace(appCfg.WorkerName)
+	if worker == "" {
+		worker = m.PagesProject
+	}
+	if err := SetupPullBuilds(ctx, PullBuilds{
+		WSRoot:    st.WSRoot(),
+		AppDir:    appDir,
+		App:       appCfg,
+		PageHost:  pageHost,
+		APIHost:   apiHost,
+		AccountID: accountID,
+		Log:       cfg.Log,
+		DeployInitialUI: func() error {
+			_, err := DeployWorker(st.WSRoot(), appDir, pageHost, apiHost, "", m)
+			return err
+		},
+	}); err != nil {
+		return err
+	}
+	wmeta, _ := json.Marshal(map[string]string{"hostname": pageHost})
+	_ = st.RecordOwned(app.ID, "worker", worker, string(wmeta))
+	_ = st.ClaimHostname(app.ID, strings.ToLower(pageHost), "page")
+	logf(cfg.Log, "worker %s (workers builds)", worker)
 	return nil
 }
 
