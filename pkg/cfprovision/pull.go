@@ -114,10 +114,37 @@ func CheckPullApp(appDir string, app appcfg.App, pageHost, apiHost string) error
 	if worker != "" && name != worker {
 		return fmt.Errorf("pull mode: %s names Worker %q but %s has worker_name = %q; Workers Builds would deploy a different Worker. Use a wrangler.toml for this app in %s with name = %q", wpath, name, appcfg.Filename, worker, where, worker)
 	}
+	if err := checkPageRoute(wpath, pageHost); err != nil {
+		return err
+	}
 	if err := checkBuildScript(filepath.Join(dir, "package.json")); err != nil {
 		return fmt.Errorf("pull mode: Workers Builds runs `%s` in %s: %v", PullBuildCommand, where, err)
 	}
 	return nil
+}
+
+var routePatternRE = regexp.MustCompile(`^\s*pattern\s*=\s*"([^"]*)"`)
+
+// checkPageRoute: Workers Builds deploys the committed wrangler.toml, so its
+// custom-domain route decides where the UI is served.
+func checkPageRoute(wpath, pageHost string) error {
+	b, err := os.ReadFile(wpath)
+	if err != nil {
+		return err
+	}
+	var got []string
+	for _, line := range strings.Split(string(b), "\n") {
+		if m := routePatternRE.FindStringSubmatch(line); m != nil {
+			got = append(got, m[1])
+			if strings.EqualFold(m[1], pageHost) {
+				return nil
+			}
+		}
+	}
+	if len(got) == 0 {
+		return fmt.Errorf("pull mode: %s has no route for %s; add\n[[routes]]\npattern = %q\ncustom_domain = true", wpath, pageHost, pageHost)
+	}
+	return fmt.Errorf("pull mode: %s routes %s, but page_subdomain and zone in %s give %s; make them match", wpath, strings.Join(got, ", "), appcfg.Filename, pageHost)
 }
 
 func checkBuildScript(path string) error {
