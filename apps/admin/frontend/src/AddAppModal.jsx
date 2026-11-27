@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CogsMark } from './CogsMark.jsx';
+import { DEPLOY_MODE_LABEL, deployModeLabel } from './appDetail.jsx';
 
 const REPO_PATTERN = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
 
@@ -194,7 +195,7 @@ export function AddAppModal({ open, onClose, api, onAdded, authStatus }) {
               {preview.config_path ? ` · ${preview.config_path}` : ''}
             </li>
             <li>
-              Deploy <strong>{preview.app.deploy_mode || mode}</strong>
+              Deploy: <strong>{deployModeLabel(preview.app.deploy_mode || mode)}</strong>
               {preview.app.kind ? ` · ${preview.app.kind}` : ''}
             </li>
             {(hosts.page || preview.app.page_host) && (
@@ -421,8 +422,8 @@ export function AddAppModal({ open, onClose, api, onAdded, authStatus }) {
                             setMode('push');
                           }}
                         />
-                        <span className="mode-title">Push</span>
-                        <span className="mode-desc">Host builds UI and deploys</span>
+                        <span className="mode-title">{DEPLOY_MODE_LABEL.push}</span>
+                        <span className="mode-desc">Push mode: CoGS starts the deploy, builds the UI on this server and uploads it</span>
                       </label>
                       <label className={`mode-card${mode === 'pull' ? ' selected' : ''}`}>
                         <input
@@ -435,8 +436,8 @@ export function AddAppModal({ open, onClose, api, onAdded, authStatus }) {
                             setMode('pull');
                           }}
                         />
-                        <span className="mode-title">Pull</span>
-                        <span className="mode-desc">Workers Builds ships UI</span>
+                        <span className="mode-title">{DEPLOY_MODE_LABEL.pull}</span>
+                        <span className="mode-desc">Pull mode: a GitHub push starts Workers Builds; CoGS then deploys the API</span>
                       </label>
                     </div>
                   </fieldset>

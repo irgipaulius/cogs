@@ -11,7 +11,7 @@ import {
   Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { AppDetailView, RETRY_TIP } from './appDetail.jsx';
+import { AppDetailView, RETRY_TIP, deployModeLabel } from './appDetail.jsx';
 import { AddAppModal, AddAppTrigger } from './AddAppModal.jsx';
 import { CogsMark, CogsLogo } from './CogsMark.jsx';
 
@@ -659,7 +659,7 @@ export default function App() {
                       </span>
                     </div>
                     {meta.public_url && <p className="url">{meta.public_url}</p>}
-                    {meta.deploy_mode && <p className="muted">Mode {meta.deploy_mode}</p>}
+                    {meta.deploy_mode && <p className="muted">{deployModeLabel(meta.deploy_mode)}</p>}
                     {meta.last_status && <p className="muted">Deploy {meta.last_status}</p>}
                     {meta.last_error && <p className="err">{meta.last_error.slice(0, 80)}</p>}
                     {meta.deploy_count > 0 && meta.last_deploy_at && (

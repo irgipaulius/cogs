@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GeoMap } from './GeoMap.jsx';
 
+// Deploy modes are named by who starts the deploy.
+export const DEPLOY_MODE_LABEL = {
+  pull: 'Auto-deploy on GitHub push (Cloudflare builds)',
+  push: 'CoGS builds and uploads',
+};
+export const deployModeLabel = (m) => DEPLOY_MODE_LABEL[m || 'push'] || m;
+
 // Reconcile failures are retried by cogs up; the button only skips the wait.
 export const RETRY_TIP =
   'CoGS retries failed reconciles by itself (about every 3 minutes, backing off up to 15 min). Retry now re-runs the whole reconcile immediately and changes nothing else; if the error says what to change, change that first.';
@@ -242,7 +249,7 @@ export function AppDetailView({
           <h3>Hosting</h3>
           <dl className="deploy-dl">
             <dt>Deploy mode</dt>
-            <dd>{meta.deploy_mode || 'push'}</dd>
+            <dd>{deployModeLabel(meta.deploy_mode)}</dd>
             <dt>Commit</dt>
             <dd>{meta.git_commit || '—'}</dd>
             <dt>Last status</dt>
@@ -256,7 +263,7 @@ export function AppDetailView({
           </dl>
           {meta.deploy_mode === 'pull' && (
             <p className="muted">
-              Pull mode: Cloudflare builds the UI first; keep API changes backward compatible until the backend deploy finishes.
+              A GitHub push makes Cloudflare build the UI first; keep API changes backward compatible until the backend deploy finishes.
             </p>
           )}
           <pre className="meta">
