@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/irgipaulius/cogs/pkg/release"
 )
 
 // ResolveScriptPath returns an absolute path to the scraper script under appRoot.
@@ -18,6 +20,10 @@ func ResolveScriptPath(appRoot, configured string) string {
 	}
 	if filepath.IsAbs(configured) {
 		return configured
+	}
+	// A CoGS release carries the scripts of its own commit.
+	if p := release.AppFile(filepath.Clean(configured)); filepath.IsAbs(p) {
+		return p
 	}
 	// Avoid scripts/scripts when WORKDIR is already .../scripts.
 	base := appRoot
