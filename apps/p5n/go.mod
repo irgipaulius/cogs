@@ -1,4 +1,4 @@
-module github.com/irgipaulius/cogs/apps/park5night
+module github.com/irgipaulius/cogs/apps/p5n
 
 go 1.23.0
 

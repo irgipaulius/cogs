@@ -1,0 +1,19 @@
+# p5n API. The map itself stays the existing Worker at park5night.hyperreader.eu.
+name = "p5n"
+kind = "split"
+zone = "hyperreader.eu"
+pages_dir = "public"
+page_subdomain = "p5n"
+api_subdomain = "p5n-api"
+bind_host = "127.0.0.1"
+port = 18790
+d1_name = "cogs-p5n-edge"
+r2_bucket = "p5n-tiles"
+tunnel_name = "cogs-p5n"
+pages_project = "cogs-p5n"
+worker_name = "cogs-p5n"
+deploy_mode = "push"
+deploy_branch = "main"
+git_repo = "irgipaulius/cogs"
+root_directory = "apps/p5n"
+max_upload_bytes = 67108864
