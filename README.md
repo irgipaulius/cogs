@@ -80,7 +80,7 @@ Optional: run **`cogs up`** on the host so apps, tunnels, and pull-mode deploy q
 
 Open the URLs printed at the end. Local admin metrics (loopback only): `http://127.0.0.1:8080/admin`.
 
-More detail: [Quickstart](docs/quickstart.md) · [Deploy (push/pull)](docs/deploy.md) · [Backups](docs/backups.md) · [Cloudflare setup](docs/cloudflare-setup.md) · [Install CLI without cloning](docs/install.md)
+More detail: [Quickstart](docs/quickstart.md) · [Writing an app](docs/app-authoring.md) · [Deploy (push/pull)](docs/deploy.md) · [Backups](docs/backups.md) · [Cloudflare setup](docs/cloudflare-setup.md) · [Install CLI without cloning](docs/install.md)
 
 ---
 

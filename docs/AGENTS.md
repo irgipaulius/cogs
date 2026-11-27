@@ -6,7 +6,7 @@ This document is for **LLM coding agents** operating the [CoGS](https://github.c
 
 Read this before changing launch behavior, adding apps, or deploying remotely.
 
-**Deploy deep dive:** [deploy.md](deploy.md) (push/pull, releases, queue, GitHub). **DB backups:** [backups.md](backups.md) (`backup*` keys in **`cogs.app.toml`**, `cogs backup`, admin Backups tab).
+**Writing or changing an app:** [app-authoring.md](app-authoring.md) (cogs.app.toml fields, layout, pull vs push, checklist). **Deploy deep dive:** [deploy.md](deploy.md) (push/pull, releases, queue, GitHub). **DB backups:** [backups.md](backups.md) (`backup*` keys in **`cogs.app.toml`**, `cogs backup`, admin Backups tab).
 
 ## Mental model
 
@@ -198,6 +198,7 @@ If SSH details are unknown, **stop and ask the user** for host, user, arch, and 
 | File | Audience |
 |------|----------|
 | [AGENTS.md](AGENTS.md) | LLM agents (this file) |
+| [app-authoring.md](app-authoring.md) | App contract: cogs.app.toml, layout, checklist |
 | [deploy.md](deploy.md) | Push/pull, releases, queue, GitHub |
 | [backups.md](backups.md) | Per-app SQLite snapshots, restore, command driver |
 | [admin-dashboard.md](admin-dashboard.md) | Public admin SPA + supervisor |

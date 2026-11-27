@@ -16,6 +16,8 @@ Tunnel and Worker **resource names** can stay longer (`cogs-todo-app`, `cogs-adm
 
 ## Source of truth: `cogs.app.toml`
 
+Full field reference, repository layout and checklist: [app-authoring.md](app-authoring.md).
+
 Flat TOML (no tables). Required and common keys:
 
 ```toml
