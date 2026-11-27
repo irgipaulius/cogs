@@ -11,6 +11,7 @@ The **workspace name** in `cogs.workspace.json` is the app id everywhere that ma
 | `todo` | `apps/todo` | **Push** — CoGS builds + Worker static assets | Release swap on host |
 | `goldilocks` | `apps/goldilocks` | **Pull** — Cloudflare Workers Builds | Release swap when build succeeds |
 | `admin` | `apps/admin` | Embedded SPA (same process as API) | Release swap only; **never** pull mode |
+| `sweet-spot` | `apps/sweet-spot` | **Push** — Worker static assets (calculator in browser) | Release swap on host |
 
 Tunnel and Worker **resource names** can stay longer (`cogs-todo-app`, `cogs-admin`); they are not the app id.
 
@@ -33,6 +34,8 @@ worker_name = "cogs-todo-app"   # split apps: static-assets Worker
 tunnel_name = "cogs-todo-app"
 port = 18787
 bind_host = "127.0.0.1"
+
+# optional — split apps without edge projection can omit d1_name / r2_bucket; launch skips D1 create when d1_name is empty
 
 # optional — per-app SQLite snapshots while cogs up runs (see docs/backups.md)
 # backup = true

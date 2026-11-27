@@ -5,6 +5,7 @@ toolchain go1.23.3
 use (
 	.
 	./apps/admin
-	./apps/todo
 	./apps/goldilocks
+	./apps/sweet-spot
+	./apps/todo
 )

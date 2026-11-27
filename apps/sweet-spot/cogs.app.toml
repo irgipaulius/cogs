@@ -1,0 +1,15 @@
+# Sweet Spot: room modes vs musical notes (split push, client-side calculator).
+name = "sweet-spot"
+kind = "split"
+zone = "hyperreader.eu"
+pages_dir = "public"
+page_subdomain = "sweetspot"
+api_subdomain = "sweetspot-api"
+bind_host = "127.0.0.1"
+port = 18789
+tunnel_name = "cogs-sweet-spot"
+pages_project = "cogs-sweet-spot"
+worker_name = "cogs-sweet-spot"
+deploy_mode = "push"
+deploy_branch = "main"
+git_repo = "irgipaulius/cogs"

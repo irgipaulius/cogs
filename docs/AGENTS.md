@@ -23,7 +23,7 @@ Read this before changing launch behavior, adding apps, or deploying remotely.
 ## Repository layout
 
 ```
-cogs.workspace.json     # monorepo app index (canonical app ids: todo, admin, goldilocks)
+cogs.workspace.json     # monorepo app index (canonical app ids: todo, admin, goldilocks, sweet-spot)
 apps/<name>/
   cogs.app.toml         # per-app source of truth (deploy_mode, zone, ports, worker_name, backup*, …)
   cogs.launch.json      # legacy; do not auto-save from launch
@@ -162,7 +162,7 @@ If SSH details are unknown, **stop and ask the user** for host, user, arch, and 
 ## Ports and workspace deploy
 
 - **`cogs.workspace.json` → `deploy`**: `base_port` (default **18787**), `port_step`, `reserved_ports`.
-- Ports live in **`cogs.app.toml`** per app (todo 18787, admin 18786, goldilocks 18788).
+- Ports live in **`cogs.app.toml`** per app (todo 18787, admin 18786, goldilocks 18788, sweet-spot 18789).
 - **`cogs deploy`** at repo root: all apps, default quick + parallel. Flags: `--app NAME`, `--ping`, `--dry-run`, etc.
 - **Agents**: prefer **`--json`** and **`--dry-run`**; global **`-y`** for non-interactive.
 

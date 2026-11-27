@@ -146,7 +146,7 @@ func runLaunch(flags launchFlags) error {
 		}
 	}
 
-	if !flags.quick && !m.IsCombined() {
+	if !flags.quick && !m.IsCombined() && strings.TrimSpace(m.D1Name) != "" {
 		fmt.Println("\n→ Cloudflare D1 (edge read replica)")
 		_ = wranglerTryCreate(wsRoot, "d1", "create", m.D1Name)
 

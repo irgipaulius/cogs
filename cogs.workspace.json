@@ -22,6 +22,11 @@
       "name": "goldilocks",
       "path": "apps/goldilocks",
       "description": "Goldilocks climate map (SQLite cells, baked tiles, background scraper)"
+    },
+    {
+      "name": "sweet-spot",
+      "path": "apps/sweet-spot",
+      "description": "Room resonance modes vs musical notes (client-side calculator)"
     }
   ]
 }

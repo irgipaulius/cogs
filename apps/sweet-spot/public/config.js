@@ -1,0 +1,1 @@
+window.COGS_API_URL = "";
