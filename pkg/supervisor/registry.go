@@ -64,10 +64,12 @@ func resolveDBPath(appDir string) string {
 	if err != nil {
 		return ""
 	}
-	_ = m
-	p := filepath.Join(appDir, "data", "todo.db")
-	if _, err := os.Stat(p); err == nil {
-		return p
+	// Default for new apps, then the name every app got before DefaultDBPath.
+	for _, rel := range []string{launch.DefaultDBPath(m), "data/todo.db"} {
+		p := filepath.Join(appDir, filepath.FromSlash(rel))
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
 	}
 	return filepath.Join(appDir, "data.db")
 }

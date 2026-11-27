@@ -288,7 +288,7 @@ func ensureEnv(path string, m launch.Manifest, pageHost, apiHost string) error {
 	}
 	secret, _ := randomHex(32)
 	content := fmt.Sprintf(`COGS_LISTEN=%s
-COGS_DB_PATH=data/todo.db
+COGS_DB_PATH=%s
 COGS_SESSION_SECRET=%s
 COGS_PUBLIC_PAGE_ORIGIN=https://%s
 COGS_PUBLIC_API_URL=https://%s
@@ -305,7 +305,7 @@ COGS_D1_DATABASE_ID=
 COGS_D1_API_TOKEN=
 COGS_OBS=file
 COGS_OBS_LOG=
-`, listenAddr(m.BindHost, m.Port), secret, pageHost, apiHost, m.MaxUploadBytes, m.R2Bucket)
+`, listenAddr(m.BindHost, m.Port), launch.DefaultDBPath(m), secret, pageHost, apiHost, m.MaxUploadBytes, m.R2Bucket)
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
