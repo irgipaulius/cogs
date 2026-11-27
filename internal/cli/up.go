@@ -133,6 +133,10 @@ func runUp(root string, ws workspace.Root, noTunnel bool) error {
 		rec = reconcile.NewManager(st)
 		defer st.Close()
 	}
+	var queueEnq buildEnqueuer // nil interface when there is no store
+	if rec != nil {
+		queueEnq = rec
+	}
 
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
@@ -202,7 +206,7 @@ func runUp(root string, ws workspace.Root, noTunnel bool) error {
 			return nil
 		case <-tick.C:
 			supervise(true)
-			pullDeployQueueOnce(root, ws)
+			pullDeployQueueOnce(root, ws, st, queueEnq)
 		case <-reconcileTick.C:
 			if st != nil && rec != nil {
 				views, _ := st.ListApps()

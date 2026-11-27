@@ -26,12 +26,25 @@ var (
 	queuePullLogMu   sync.Mutex
 )
 
-func pullDeployQueueOnce(root string, ws workspace.Root) {
+// buildEnqueuer is the long-lived reconcile manager owned by cogs up.
+type buildEnqueuer interface {
+	Enqueue(appID string, opts reconcile.Options)
+}
+
+// pullDeployQueueOnce pulls one batch of Workers Builds events and hands matching
+// builds to rec. st and rec belong to cogs up and outlive this call: reconciles run
+// asynchronously, so they must not use a store this function opens and closes.
+func pullDeployQueueOnce(root string, ws workspace.Root, st *state.Store, rec buildEnqueuer) {
 	queueID := strings.TrimSpace(os.Getenv("COGS_DEPLOY_QUEUE_ID"))
 	if queueID == "" {
 		queueID = strings.TrimSpace(os.Getenv("COGS_CF_QUEUE_ID"))
 	}
 	if queueID == "" {
+		return
+	}
+	if st == nil || rec == nil {
+		// Leave messages on the queue until there is somewhere to deliver them.
+		logQueuePullErr("queue pull: state store unavailable")
 		return
 	}
 	cf := &cfclient.Client{WSRoot: root, OAuth: wranglerOAuthToken}
@@ -52,12 +65,15 @@ func pullDeployQueueOnce(root string, ws workspace.Root) {
 		return
 	}
 	clearQueuePullErr()
-	st, err := state.Open(root)
-	if err != nil {
-		logQueuePullErr("queue pull state: " + err.Error())
-		return
+	acks := handleDeployQueueMessages(root, ws, st, rec, msgs)
+	if err := cfqueue.AckBatch(accountID, queueID, token, acks); err != nil {
+		logQueuePullErr("queue ack: " + err.Error())
 	}
-	defer st.Close()
+}
+
+// handleDeployQueueMessages records failed builds, enqueues reconciles for the
+// newest successful build per app, and returns the lease IDs to ack.
+func handleDeployQueueMessages(root string, ws workspace.Root, st *state.Store, rec buildEnqueuer, msgs []cfqueue.Message) []string {
 	match := func(ev cfqueue.BuildEvent) (string, string) {
 		return matchBuildEvent(root, ws, ev)
 	}
@@ -87,9 +103,8 @@ func pullDeployQueueOnce(root string, ws workspace.Root) {
 			acks = append(acks, msg.LeaseID)
 		}
 	}
-	mgr := reconcile.NewManager(st)
 	for appID, commit := range enqueue {
-		mgr.Enqueue(appID, reconcile.Options{Commit: commit})
+		rec.Enqueue(appID, reconcile.Options{Commit: commit})
 		log.Printf("queue: %s reconcile queued after Workers build %s", appID, commit)
 	}
 	seen := map[string]struct{}{}
@@ -105,9 +120,7 @@ func pullDeployQueueOnce(root string, ws workspace.Root) {
 		}
 		acks = append(acks, msg.LeaseID)
 	}
-	if err := cfqueue.AckBatch(accountID, queueID, token, acks); err != nil {
-		logQueuePullErr("queue ack: " + err.Error())
-	}
+	return acks
 }
 
 func logQueuePullErr(msg string) {
