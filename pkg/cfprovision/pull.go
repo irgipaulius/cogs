@@ -64,9 +64,6 @@ func PullRootDirectory(wsRoot, appDir string, app appcfg.App) string {
 	return filepath.ToSlash(rel)
 }
 
-// PullBuildsDir is the directory Workers Builds runs in (appcfg.BuildDir).
-func PullBuildsDir(appDir string, app appcfg.App) string { return appcfg.BuildDir(appDir, app) }
-
 var wranglerNameRE = regexp.MustCompile(`^\s*name\s*=\s*"([^"]*)"`)
 
 // wranglerWorkerName reads the top-level name from wrangler.toml.
@@ -97,7 +94,7 @@ func CheckPullApp(appDir string, app appcfg.App, pageHost, apiHost string) error
 	if strings.TrimSpace(app.GitRepo) == "" {
 		return fmt.Errorf("pull mode needs git_repo = \"owner/name\" in %s", appcfg.Filename)
 	}
-	dir := PullBuildsDir(appDir, app)
+	dir := appcfg.BuildDir(appDir, app)
 	where := "the app directory"
 	if rel := strings.TrimSpace(app.RootDirectory); rel != "" {
 		where = "root_directory " + rel
