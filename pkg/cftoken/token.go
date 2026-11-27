@@ -39,6 +39,13 @@ func (r *Resolver) For(ctx context.Context, scope Scope) (string, error) {
 		if t := strings.TrimSpace(os.Getenv("COGS_CF_API_TOKEN")); t != "" {
 			return t, nil
 		}
+		// Pull setup creates the deploy queue with the Builds token, which carries
+		// Queues read + consume; the Wrangler OAuth session may not.
+		if r.WSRoot != "" {
+			if t, err := workspace.BuildsToken(r.WSRoot); err == nil && t != "" {
+				return t, nil
+			}
+		}
 	case ScopeDNS:
 		if t := strings.TrimSpace(os.Getenv("COGS_CF_API_TOKEN")); t != "" {
 			return t, nil
