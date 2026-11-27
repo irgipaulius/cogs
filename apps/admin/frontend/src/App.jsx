@@ -170,7 +170,8 @@ export default function App() {
     loadMe();
   }, [loadMe]);
 
-  const applyTick = useCallback((sample) => {
+  // Live sample from the metrics stream: append one chart point.
+  const applySample = useCallback((sample) => {
     if (!sample?.host) return;
     const label = new Date(sample.at || Date.now()).toLocaleTimeString();
     setTimeLabels((l) => [...l, label].slice(-MAX_POINTS));
@@ -183,50 +184,71 @@ export default function App() {
     }));
   }, []);
 
-  const applyHistory = useCallback((payload) => {
-    setBoard(payload);
-    const hist = payload.history || [];
-    if (hist.length) {
-      setTimeLabels(hist.map((s) => new Date(s.at).toLocaleTimeString()));
-      setCpuHist(hist.map((s) => s.host?.cpu_percent ?? 0));
-      setMemHist(hist.map((s) => s.host?.mem_used_mb ?? 0));
+  // Downsampled chart backfill from /api/metrics/history; replaces the series.
+  const applyHistory = useCallback((h) => {
+    const pts = h?.points || [];
+    setTimeLabels(pts.map((p) => new Date(p.t).toLocaleTimeString()));
+    setCpuHist(pts.map((p) => p.cpu));
+    setMemHist(pts.map((p) => p.mem));
+    if (h?.latest) {
+      setBoard((b) => ({
+        ...(b || {}),
+        latest: h.latest,
+        telemetry: h.latest.telemetry ?? b?.telemetry ?? {},
+      }));
     }
   }, []);
 
+  const applyDashboard = useCallback((d) => {
+    setBoard((b) => ({ ...(b || {}), ...d }));
+  }, []);
+
+  // Load history once, then follow /api/metrics/stream. EventSource resumes
+  // by itself after drops (Last-Event-ID); "reset" means the server can't
+  // resume our cursor, so reload history and start over.
   useEffect(() => {
-    if (!me || panel !== 'overview') return;
-    const es = new EventSource('/api/metrics/stream');
-    es.addEventListener('history', (ev) => {
+    if (!me) return undefined;
+    let es = null;
+    let retry = null;
+    let stopped = false;
+    const parse = (fn) => (ev) => {
       try {
-        applyHistory(JSON.parse(ev.data));
+        fn(JSON.parse(ev.data));
       } catch {
-        /* ignore */
-      }
-    });
-    es.addEventListener('tick', (ev) => {
-      try {
-        applyTick(JSON.parse(ev.data));
-      } catch {
-        /* ignore */
-      }
-    });
-    es.onmessage = (ev) => {
-      try {
-        applyTick(JSON.parse(ev.data));
-      } catch {
-        /* ignore */
+        /* ignore malformed event */
       }
     };
-    return () => es.close();
-  }, [me, panel, applyHistory, applyTick]);
-
-  useEffect(() => {
-    if (!me || panel !== 'apps') return;
-    const poll = () => api('/api/metrics/latest').then(setBoard).catch(() => {});
-    poll();
-    const t = setInterval(poll, 4000);
-    return () => clearInterval(t);
-  }, [me, panel]);
+    const connect = async () => {
+      es?.close();
+      let since = '';
+      try {
+        const h = await api('/api/metrics/history');
+        if (stopped) return;
+        applyHistory(h);
+        since = h.cursor || '';
+      } catch {
+        /* the stream still delivers live samples */
+      }
+      if (stopped) return;
+      es = new EventSource(`/api/metrics/stream${since ? `?since=${encodeURIComponent(since)}` : ''}`);
+      es.addEventListener('sample', parse(applySample));
+      es.addEventListener('dashboard', parse(applyDashboard));
+      es.addEventListener('reset', () => connect());
+      es.onerror = () => {
+        // A refused or failed request closes the source for good; try again later.
+        if (es.readyState === EventSource.CLOSED && !stopped) {
+          clearTimeout(retry);
+          retry = setTimeout(connect, 10000);
+        }
+      };
+    };
+    connect();
+    return () => {
+      stopped = true;
+      clearTimeout(retry);
+      es?.close();
+    };
+  }, [me, applyHistory, applySample, applyDashboard]);
 
   useEffect(() => {
     if (!me?.is_root || panel !== 'apps') return;
@@ -525,7 +547,6 @@ export default function App() {
                   authStatus={authStatus}
                   onAdded={() => {
                     api('/api/auth/status').then(setAuthStatus);
-                    api('/api/metrics/latest').then(setBoard);
                   }}
                 />
               </>
