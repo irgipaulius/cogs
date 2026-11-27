@@ -608,15 +608,16 @@ export default function App() {
                 const prov = board?.provision?.[name];
                 const rec = reconcileByID[name];
                 const notReady = prov && !prov.ready;
+                const unhealthy = live && prov?.status === 'unhealthy';
                 return (
                   <button key={name} type="button" className="app-card" onClick={() => go(`app/${name}/hosting`)}>
                     <div className="app-card-head">
                       <h4>{name}</h4>
-                      <span className={`status-pill ${notReady ? 'down' : live ? 'live' : 'down'}`}>
-                        {notReady ? 'Reconciling' : live ? 'Live' : 'Offline'}
+                      <span className={`status-pill ${notReady || unhealthy ? 'down' : live ? 'live' : 'down'}`}>
+                        {notReady ? 'Reconciling' : unhealthy ? 'Unhealthy' : live ? 'Live' : 'Offline'}
                       </span>
                     </div>
-                    {notReady && prov.reasons?.[0] && (
+                    {(notReady || unhealthy) && prov.reasons?.[0] && (
                       <p className="err">{prov.reasons[0]}</p>
                     )}
                     {rec?.public_url && <p className="url">{rec.public_url}</p>}

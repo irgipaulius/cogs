@@ -277,6 +277,16 @@ export function AppDetailView({
               </ul>
             </div>
           )}
+          {provision?.status === 'unhealthy' && (
+            <div className="modal-err">
+              <strong>Unhealthy</strong>
+              <ul>
+                {(provision.reasons || []).map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {me?.is_root && (
             <div className="btn-row">
               {provision && !provision.ready && (

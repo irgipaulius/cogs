@@ -22,8 +22,11 @@ type AppDesired struct {
 // AppView is desired + runtime summary for API/UI.
 type AppView struct {
 	AppDesired
-	Converged       bool   `json:"converged"`
-	LastError       string `json:"last_error,omitempty"`
+	Converged bool   `json:"converged"`
+	LastError string `json:"last_error,omitempty"`
+	// Healthy is the running app's own report (/health jobs); true when unknown.
+	Healthy         bool   `json:"healthy"`
+	HealthDetail    string `json:"health_detail,omitempty"`
 	CurrentCommit   string `json:"current_commit,omitempty"`
 	LastGoodCommit  string `json:"last_good_commit,omitempty"`
 	ReconcileStatus string `json:"reconcile_status,omitempty"`
@@ -50,6 +53,8 @@ func (a AppView) MarshalJSON() ([]byte, error) {
 		AppPath         string `json:"app_path,omitempty"`
 		Converged       bool   `json:"converged"`
 		LastError       string `json:"last_error,omitempty"`
+		Healthy         bool   `json:"healthy"`
+		HealthDetail    string `json:"health_detail,omitempty"`
 		CurrentCommit   string `json:"current_commit,omitempty"`
 		LastGoodCommit  string `json:"last_good_commit,omitempty"`
 		ReconcileStatus string `json:"reconcile_status,omitempty"`
@@ -64,7 +69,7 @@ func (a AppView) MarshalJSON() ([]byte, error) {
 	return json.Marshal(alias{
 		ID: a.ID, Present: a.Present, Repo: a.Repo, Branch: a.Branch, DeployMode: a.DeployMode,
 		Zone: a.Zone, PageSubdomain: a.PageSubdomain, APISubdomain: a.APISubdomain, AppPath: a.AppPath,
-		Converged: a.Converged, LastError: a.LastError, CurrentCommit: a.CurrentCommit, LastGoodCommit: a.LastGoodCommit,
+		Converged: a.Converged, LastError: a.LastError, Healthy: a.Healthy, HealthDetail: a.HealthDetail, CurrentCommit: a.CurrentCommit, LastGoodCommit: a.LastGoodCommit,
 		ReconcileStatus: a.ReconcileStatus, CurrentStage: a.CurrentStage, StageIndex: a.StageIndex, StageTotal: a.StageTotal,
 		RunID: a.RunID, LogPath: a.LogPath, PublicURL: a.PublicURL, APIURL: a.APIURL,
 	})

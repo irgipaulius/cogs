@@ -60,8 +60,10 @@ func (s *Store) ListApps() ([]AppView, error) {
 SELECT a.id, a.desired_present, a.repo, a.branch, a.deploy_mode, a.zone, a.page_subdomain, a.api_subdomain,
        a.app_path, a.git_root, a.converged, a.last_error,
        cr.commit_sha, lg.commit_sha,
-       rr.run_id, rr.status, rr.current_stage, rr.log_path
+       rr.run_id, rr.status, rr.current_stage, rr.log_path,
+       h.healthy, h.detail
 FROM apps a
+LEFT JOIN app_health h ON h.app_id = a.id
 LEFT JOIN app_release_pointers p ON p.app_id = a.id
 LEFT JOIN app_releases cr ON cr.id = p.current_release_id
 LEFT JOIN app_releases lg ON lg.id = p.last_good_release_id
@@ -77,16 +79,20 @@ ORDER BY a.id`)
 	for rows.Next() {
 		var v AppView
 		var present, converged int
-		var cur, lg, runID, status, stage, logPath sql.NullString
+		var cur, lg, runID, status, stage, logPath, healthDetail sql.NullString
+		var healthy sql.NullInt64
 		if err := rows.Scan(
 			&v.ID, &present, &v.Repo, &v.Branch, &v.DeployMode, &v.Zone, &v.PageSubdomain, &v.APISubdomain,
 			&v.AppPath, &v.GitRoot, &converged, &v.LastError,
 			&cur, &lg, &runID, &status, &stage, &logPath,
+			&healthy, &healthDetail,
 		); err != nil {
 			return nil, err
 		}
 		v.Present = present == 1
 		v.Converged = converged == 1
+		v.Healthy = !healthy.Valid || healthy.Int64 == 1
+		v.HealthDetail = healthDetail.String
 		v.CurrentCommit = cur.String
 		v.LastGoodCommit = lg.String
 		v.RunID = runID.String

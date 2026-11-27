@@ -79,6 +79,10 @@ func provisionFromState(wsRoot string) map[string]ProvisionUI {
 		if a.CurrentCommit != "" && a.LastGoodCommit != "" && a.CurrentCommit == a.LastGoodCommit && !a.Converged && a.LastError != "" {
 			ui.Reasons = []string{a.LastError}
 		}
+		if a.Converged && !a.Healthy {
+			ui.Status = "unhealthy"
+			ui.Reasons = []string{a.HealthDetail}
+		}
 		out[a.ID] = ui
 	}
 	return out

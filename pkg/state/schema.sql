@@ -96,3 +96,12 @@ CREATE TABLE IF NOT EXISTS app_backups (
 );
 
 CREATE INDEX IF NOT EXISTS idx_app_backups_app ON app_backups(app_id, created_at DESC);
+
+-- Runtime health reported by the running app (/health jobs), separate from
+-- reconcile convergence: a converged app can still have a broken background job.
+CREATE TABLE IF NOT EXISTS app_health (
+  app_id TEXT PRIMARY KEY REFERENCES apps(id) ON DELETE CASCADE,
+  healthy INTEGER NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  checked_at TEXT NOT NULL
+);

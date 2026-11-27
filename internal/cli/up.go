@@ -189,7 +189,7 @@ func runUp(root string, ws workspace.Root, noTunnel bool) error {
 				noteAppStart(dir, pid)
 			}
 			recordAppCrashIfAny(st, a.Name, dir)
-			recordAppBackgroundJobErrors(st, a.Name, dir)
+			recordAppHealth(st, a.Name, dir)
 			if noTunnel {
 				continue
 			}
