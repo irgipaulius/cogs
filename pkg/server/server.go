@@ -12,6 +12,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/config"
 	"github.com/irgipaulius/cogs/pkg/ingress"
+	"github.com/irgipaulius/cogs/pkg/jobs"
 	"github.com/irgipaulius/cogs/pkg/limiter"
 	"github.com/irgipaulius/cogs/pkg/linkperf"
 	"github.com/irgipaulius/cogs/pkg/observe"
@@ -33,6 +34,8 @@ type Deps struct {
 	Cockpit        *cockpit.Telemetry
 	Ingress        *ingress.Config
 	RegisterRoutes func(mux *http.ServeMux)
+	// Jobs is the background job tracker /health reports (default jobs.DefaultHealth).
+	Jobs *jobs.Health
 }
 
 // NewMux returns the application handler chain.
@@ -46,9 +49,25 @@ func NewMux(d Deps) http.Handler {
 			http.Error(w, "db unhealthy", http.StatusServiceUnavailable)
 			return
 		}
+		// Liveness stays 200 (deploy health checks gate on it); a failing
+		// background job is reported as degraded with its error so cogs up can
+		// show it in the dashboard.
+		health := d.Jobs
+		if health == nil {
+			health = jobs.DefaultHealth
+		}
+		js := health.Snapshot()
+		degraded := false
+		for _, j := range js {
+			if j.Failing() {
+				degraded = true
+			}
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"ok":                true,
 			"migration_version": d.MigrationVer,
+			"degraded":          degraded,
+			"jobs":              js,
 		})
 	})
 	if d.Metrics != nil {
