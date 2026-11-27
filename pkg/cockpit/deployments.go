@@ -167,3 +167,18 @@ func saveDeployFile(wsRoot string, df deployFile) error {
 	b = append(b, '\n')
 	return os.WriteFile(deployPath(wsRoot), b, 0o644)
 }
+
+// ForgetApp drops an app's hosting summary (Meta) when the app is removed, so
+// a later app with the same name does not show the old app's deploy status.
+// The event log keeps the history.
+func ForgetApp(wsRoot, app string) error {
+	df, err := LoadDeployments(wsRoot)
+	if err != nil {
+		return err
+	}
+	if _, ok := df.Meta[app]; !ok {
+		return nil
+	}
+	delete(df.Meta, app)
+	return saveDeployFile(wsRoot, df)
+}

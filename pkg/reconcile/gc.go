@@ -12,6 +12,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cfclient"
 	"github.com/irgipaulius/cogs/pkg/cfprovision"
+	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/release"
 	"github.com/irgipaulius/cogs/pkg/state"
 	"github.com/irgipaulius/cogs/pkg/workspace"
@@ -47,6 +48,7 @@ func gcApp(ctx context.Context, st *state.Store, appID string) error {
 		return err
 	}
 	_ = st.ClearHostnames(appID)
+	_ = cockpit.ForgetApp(wsRoot, appID)
 	return st.DeleteApp(appID)
 }
 
