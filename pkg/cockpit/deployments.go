@@ -20,7 +20,6 @@ type DeployEvent struct {
 	GitRemote string   `json:"git_remote,omitempty"`
 	GitBranch string   `json:"git_branch,omitempty"`
 	GitCommit string   `json:"git_commit,omitempty"`
-	LastError string   `json:"last_error,omitempty"`
 	By       string    `json:"by,omitempty"`
 	Detail   string    `json:"detail,omitempty"`
 }
@@ -86,10 +85,11 @@ func RecordDeploy(wsRoot string, ev DeployEvent) error {
 	if ev.Status != "" {
 		m.LastStatus = ev.Status
 	}
-	if ev.Status == "failed" {
+	switch ev.Status {
+	case "failed":
 		m.LastError = ev.Detail
-	} else if ev.LastError != "" {
-		m.LastError = ev.LastError
+	case "succeeded":
+		m.LastError = ""
 	}
 	if ev.Host != "" {
 		m.PublicURL = "https://" + ev.Host
