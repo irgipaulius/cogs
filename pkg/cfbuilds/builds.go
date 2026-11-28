@@ -243,3 +243,28 @@ func IsGitHubAppError(err error) bool {
 	s := strings.ToLower(err.Error())
 	return strings.Contains(s, "github") && (strings.Contains(s, "install") || strings.Contains(s, "connection"))
 }
+
+// StartBuild asks Workers Builds to build branch now, through the Worker's trigger
+// for that branch, so a freshly connected Worker does not wait for the next push.
+func (c *Client) StartBuild(workerTag, branch string) error {
+	b, err := c.do(http.MethodGet, fmt.Sprintf("/accounts/%s/builds/workers/%s/triggers", c.AccountID, workerTag), nil)
+	if err != nil {
+		return err
+	}
+	var triggers []struct {
+		UUID           string   `json:"trigger_uuid"`
+		BranchIncludes []string `json:"branch_includes"`
+	}
+	if err := json.Unmarshal(b, &triggers); err != nil {
+		return err
+	}
+	for _, t := range triggers {
+		for _, br := range t.BranchIncludes {
+			if br == branch {
+				_, err := c.do(http.MethodPost, fmt.Sprintf("/accounts/%s/builds/triggers/%s/builds", c.AccountID, t.UUID), map[string]any{"branch": branch})
+				return err
+			}
+		}
+	}
+	return fmt.Errorf("no Workers Builds trigger for branch %s", branch)
+}

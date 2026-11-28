@@ -38,9 +38,6 @@ type PullBuilds struct {
 	APIHost   string
 	AccountID string
 	Log       io.Writer
-	// DeployInitialUI deploys the Worker once when it does not exist yet, so Builds has
-	// a script tag to attach to.
-	DeployInitialUI func() error
 }
 
 // PullBuildEnv are the build-time variables Workers Builds passes to `npm run build`.
@@ -186,11 +183,14 @@ func SetupPullBuilds(ctx context.Context, in PullBuilds) error {
 	client := cfbuilds.Client{AccountID: in.AccountID, Token: creds.APIToken}
 
 	tag, err := client.WorkerScriptTag(worker)
-	if err != nil && in.DeployInitialUI != nil {
-		logf(in.Log, "worker %s missing — initial UI deploy", worker)
-		if err := in.DeployInitialUI(); err != nil {
-			return fmt.Errorf("initial Worker deploy: %w", err)
+	created := false
+	if err != nil {
+		// Builds needs a script to attach to. The real UI is never built on this host.
+		logf(in.Log, "worker %s missing — placeholder page until the first Workers Build", worker)
+		if err := DeployPlaceholderWorker(in.WSRoot, in.AppDir, worker, in.PageHost); err != nil {
+			return fmt.Errorf("placeholder Worker deploy: %w", err)
 		}
+		created = true
 		tag, err = client.WorkerScriptTag(worker)
 	}
 	if err != nil {
@@ -236,6 +236,15 @@ func SetupPullBuilds(ctx context.Context, in PullBuilds) error {
 	}
 	if err := boot.WriteUpEnv(in.WSRoot, map[string]string{"COGS_DEPLOY_QUEUE_ID": queueID}); err != nil {
 		return fmt.Errorf("write %s: %w", boot.UpEnvPath(in.WSRoot), err)
+	}
+	if created {
+		// The real UI comes from Workers Builds, never from this host. Build once now
+		// instead of waiting for the next push. A failure only delays the page.
+		if err := client.StartBuild(tag, app.DeployBranch); err != nil {
+			logf(in.Log, "first Workers Build not started (%v); the next push builds the page", err)
+		} else {
+			logf(in.Log, "first Workers Build of %s started", app.DeployBranch)
+		}
 	}
 	return nil
 }

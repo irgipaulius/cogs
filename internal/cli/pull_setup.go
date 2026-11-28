@@ -11,7 +11,6 @@ import (
 	"github.com/irgipaulius/cogs/pkg/boot"
 	"github.com/irgipaulius/cogs/pkg/cfprovision"
 	"github.com/irgipaulius/cogs/pkg/githubauth"
-	"github.com/irgipaulius/cogs/pkg/launch"
 	"github.com/irgipaulius/cogs/pkg/workspace"
 )
 
@@ -34,10 +33,6 @@ func setupPullModeBuilds(projectDir string, app appcfg.App, pageHost, apiHost st
 	if err != nil {
 		return err
 	}
-	m, err := launch.Load(projectDir)
-	if err != nil {
-		return err
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	if err := cfprovision.SetupPullBuilds(ctx, cfprovision.PullBuilds{
@@ -48,10 +43,6 @@ func setupPullModeBuilds(projectDir string, app appcfg.App, pageHost, apiHost st
 		APIHost:   apiHost,
 		AccountID: accountID,
 		Log:       os.Stdout,
-		DeployInitialUI: func() error {
-			_, err := cfprovision.DeployWorker(wsRoot, projectDir, pageHost, apiHost, "", m)
-			return err
-		},
 	}); err != nil {
 		return err
 	}

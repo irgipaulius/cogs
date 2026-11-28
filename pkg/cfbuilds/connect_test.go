@@ -149,3 +149,21 @@ func TestEnsureBuildEventSubscriptionReusesExisting(t *testing.T) {
 		t.Fatalf("expected a single GET, got %v", *calls)
 	}
 }
+
+// Regression: a newly connected pull Worker kept its placeholder page until the
+// next push, because nothing asked Workers Builds for a first build.
+func TestStartBuildUsesTheBranchTrigger(t *testing.T) {
+	c, calls := fakeCF(t, func(method, path string) (int, string) {
+		if method == http.MethodGet {
+			return 200, `{"success":true,"errors":[],"result":[{"trigger_uuid":"preview","branch_includes":["*"]},{"trigger_uuid":"prod","branch_includes":["main"]}]}`
+		}
+		return 200, `{"success":true,"errors":[],"result":{"build_uuid":"b1"}}`
+	})
+	if err := c.StartBuild("tag1", "main"); err != nil {
+		t.Fatal(err)
+	}
+	last := (*calls)[len(*calls)-1]
+	if last.Method != http.MethodPost || last.Path != "/accounts/acct/builds/triggers/prod/builds" || last.Body["branch"] != "main" {
+		t.Fatalf("got %s %s %v", last.Method, last.Path, last.Body)
+	}
+}
