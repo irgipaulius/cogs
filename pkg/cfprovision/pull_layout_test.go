@@ -57,4 +57,10 @@ func TestCheckPullAppChecksTheBuildsRoot(t *testing.T) {
 	check(`no "build" script`)
 	writeFile(t, filepath.Join(repo, "backend", "package.json"), `{"scripts":{"build":"node -e 0"}}`)
 	check("")
+	// Regression: a repo-root package-lock.json made Workers Builds run npm ci in
+	// backend/, which had no lockfile, so every build failed at install.
+	writeFile(t, filepath.Join(repo, "package-lock.json"), `{"lockfileVersion":3}`)
+	check("run `npm ci` in root_directory backend, which has no package-lock.json")
+	writeFile(t, filepath.Join(repo, "backend", "package-lock.json"), `{"lockfileVersion":3}`)
+	check("")
 }

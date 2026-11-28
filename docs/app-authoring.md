@@ -18,6 +18,7 @@ cmd/app/main.go      # the API: `serve` and `migrate` subcommands
 migrations/          # goose .sql files, embedded in the binary
 public/index.html    # the UI (static files)
 package.json         # must have a "build" script
+package-lock.json    # needed when a parent directory has one (Builds then runs npm ci)
 wrangler.toml        # the UI Worker
 ```
 

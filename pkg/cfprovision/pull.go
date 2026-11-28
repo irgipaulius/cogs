@@ -114,7 +114,26 @@ func CheckPullApp(appDir string, app appcfg.App, pageHost, apiHost string) error
 	if err := checkBuildScript(filepath.Join(dir, "package.json")); err != nil {
 		return fmt.Errorf("pull mode: Workers Builds runs `%s` in %s: %v", PullBuildCommand, where, err)
 	}
+	if lock := parentLockfile(dir); lock != "" {
+		return fmt.Errorf("pull mode: %s makes Workers Builds run `npm ci` in %s, which has no package-lock.json. Commit one there (`npm install --package-lock-only`)", lock, where)
+	}
 	return nil
+}
+
+// parentLockfile returns a package-lock.json above dir (up to the git root) when dir
+// has none. Workers Builds picks npm ci from it and then fails in dir.
+func parentLockfile(dir string) string {
+	if _, err := os.Stat(filepath.Join(dir, "package-lock.json")); err == nil {
+		return ""
+	}
+	for d := filepath.Dir(dir); ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "package-lock.json")); err == nil {
+			return filepath.Join(d, "package-lock.json")
+		}
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil || filepath.Dir(d) == d {
+			return ""
+		}
+	}
 }
 
 var routePatternRE = regexp.MustCompile(`^\s*pattern\s*=\s*"([^"]*)"`)
