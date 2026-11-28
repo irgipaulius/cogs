@@ -22,7 +22,7 @@ func cmdAdd(args []string) error {
 	mode := fs.String("mode", "push", "deploy mode: push or pull")
 	page := fs.String("page", "", "page subdomain")
 	zone := fs.String("zone", "", "zone, e.g. example.com")
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(repoLast(args)); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
@@ -86,4 +86,13 @@ func addApp(st *state.Store, root, repo, name, mode, page, zone string) (string,
 		DeployMode: mode, Zone: zone, PageSubdomain: page,
 	})
 	return id, err
+}
+
+// repoLast lets the repository come before the flags: Go's flag package stops at
+// the first positional argument.
+func repoLast(args []string) []string {
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return args
+	}
+	return append(append([]string{}, args[1:]...), args[0])
 }

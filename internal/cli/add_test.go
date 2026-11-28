@@ -34,3 +34,11 @@ func TestAddAppRecordsDesiredUnconverged(t *testing.T) {
 		t.Fatal("bad mode should be refused")
 	}
 }
+
+func TestAddRepoBeforeFlags(t *testing.T) {
+	got := repoLast([]string{"acme/maps", "--mode", "pull"})
+	want := []string{"--mode", "pull", "acme/maps"}
+	if len(got) != 3 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Fatalf("repoLast = %v", got)
+	}
+}
