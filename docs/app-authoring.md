@@ -66,6 +66,20 @@ Removing an app deletes only the Cloudflare resources CoGS created for it. A
   host may be FreeBSD, where npm packages with native binaries (`wrangler`,
   `workerd`, `sharp`, …) fail to install. Keep push-mode UIs dependency-free.
 
+## Install, retry, remove
+
+- **Install:** dashboard **Add app** → repository, or on the host
+  `cogs add owner/repo --mode pull --zone example.com --page notes`
+  (`--mode` defaults to `push`; `--name` defaults to the repository name).
+  Pull mode needs the one-time host setup in [deploy.md](deploy.md) (GitHub App,
+  Builds token); the validate stage checks it and the repository before any
+  Cloudflare resource is created.
+- **Fix and retry:** a pull app is connected to its GitHub pushes only after the
+  first install passes validate. If the first install fails, fix the repository
+  and **remove the app, then add it again**; "Retry now" re-runs reconcile on
+  what CoGS already has and never pulls the branch.
+- **Remove:** dashboard **Delete** (on every app card) or `cogs remove <app>`.
+
 ## `wrangler.toml` and `package.json`
 
 ```toml
