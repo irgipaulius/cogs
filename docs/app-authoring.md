@@ -52,6 +52,8 @@ git_repo = "owner/notes"
 
 Optional keys: `d1_name`, `r2_bucket`, `max_upload_bytes` (int bytes),
 `backup*` ([backups.md](backups.md)), `requires_*` (below).
+Removing an app deletes only the Cloudflare resources CoGS created for it. A
+`d1_name` or `r2_bucket` that already existed is used and left in place.
 
 ## Deploy modes: who starts the deploy
 

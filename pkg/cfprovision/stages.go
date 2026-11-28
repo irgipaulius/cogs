@@ -31,17 +31,24 @@ func EnsureD1R2(ctx context.Context, cfg Config, st *state.Store, app state.AppV
 		return err
 	}
 	if strings.TrimSpace(m.D1Name) != "" {
-		if err := ensureD1Database(ctx, cfg.Client, accountID, m.D1Name); err != nil {
+		created, err := ensureD1Database(ctx, cfg.Client, accountID, m.D1Name)
+		if err != nil {
 			return fmt.Errorf("d1: %w", err)
 		}
-		_ = st.RecordOwned(app.ID, "d1", m.D1Name, `{}`)
+		// Own only what CoGS created: removing the app deletes owned resources.
+		if created {
+			_ = st.RecordOwned(app.ID, "d1", m.D1Name, `{}`)
+		}
 		logf(cfg.Log, "D1 %s", m.D1Name)
 	}
 	if m.Attachments && strings.TrimSpace(m.R2Bucket) != "" {
-		if err := ensureR2Bucket(ctx, cfg.Client, accountID, m.R2Bucket); err != nil {
+		created, err := ensureR2Bucket(ctx, cfg.Client, accountID, m.R2Bucket)
+		if err != nil {
 			return fmt.Errorf("r2: %w", err)
 		}
-		_ = st.RecordOwned(app.ID, "r2", m.R2Bucket, `{}`)
+		if created {
+			_ = st.RecordOwned(app.ID, "r2", m.R2Bucket, `{}`)
+		}
 		logf(cfg.Log, "R2 %s", m.R2Bucket)
 	}
 	return nil

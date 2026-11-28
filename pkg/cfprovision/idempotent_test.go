@@ -27,7 +27,7 @@ func TestFindD1DoesNotPostWhenDatabaseExists(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := &cfclient.Client{TestBase: srv.URL, TestToken: "t"}
-	if err := ensureD1Database(context.Background(), c, "acc", "cogs-todo-edge"); err != nil {
+	if _, err := ensureD1Database(context.Background(), c, "acc", "cogs-todo-edge"); err != nil {
 		t.Fatal(err)
 	}
 	if posts != 0 {

@@ -12,21 +12,22 @@ import (
 	"github.com/irgipaulius/cogs/pkg/cftoken"
 )
 
-func ensureD1Database(ctx context.Context, c *cfclient.Client, accountID, name string) error {
+// ensureD1Database creates the database when missing. created is false for a
+// database that already existed: CoGS must not own (and later delete) it.
+func ensureD1Database(ctx context.Context, c *cfclient.Client, accountID, name string) (created bool, err error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return nil
+		return false, nil
 	}
 	if _, err := findD1Database(ctx, c, accountID, name); err == nil {
-		return nil
+		return false, nil
 	}
 	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/d1/database", accountID)
 	body := map[string]any{"name": name}
-	_, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodPost, apiURL, body)
-	if err != nil {
-		return fmt.Errorf("d1 create %q: %w", name, apiPermissionHint("D1", err))
+	if _, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodPost, apiURL, body); err != nil {
+		return false, fmt.Errorf("d1 create %q: %w", name, apiPermissionHint("D1", err))
 	}
-	return nil
+	return true, nil
 }
 
 func findD1Database(ctx context.Context, c *cfclient.Client, accountID, name string) (string, error) {
@@ -54,23 +55,23 @@ func findD1Database(ctx context.Context, c *cfclient.Client, accountID, name str
 	return "", fmt.Errorf("d1 database %q not found", name)
 }
 
-func ensureR2Bucket(ctx context.Context, c *cfclient.Client, accountID, name string) error {
+// ensureR2Bucket creates the bucket when missing; created is false for an existing one.
+func ensureR2Bucket(ctx context.Context, c *cfclient.Client, accountID, name string) (created bool, err error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return nil
+		return false, nil
 	}
 	if ok, err := r2BucketExists(ctx, c, accountID, name); err != nil {
-		return err
+		return false, err
 	} else if ok {
-		return nil
+		return false, nil
 	}
 	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/r2/buckets", accountID)
 	body := map[string]any{"name": name}
-	_, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodPost, apiURL, body)
-	if err != nil {
-		return fmt.Errorf("r2 bucket create %q: %w", name, apiPermissionHint("R2", err))
+	if _, err := c.Do(ctx, cftoken.ScopeAPI, http.MethodPost, apiURL, body); err != nil {
+		return false, fmt.Errorf("r2 bucket create %q: %w", name, apiPermissionHint("R2", err))
 	}
-	return nil
+	return true, nil
 }
 
 func r2BucketExists(ctx context.Context, c *cfclient.Client, accountID, name string) (bool, error) {
