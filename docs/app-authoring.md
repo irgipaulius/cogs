@@ -75,10 +75,10 @@ Removing an app deletes only the Cloudflare resources CoGS created for it. A
   Builds token); the validate stage checks it and the repository before any
   Cloudflare resource is created.
 - **Fix and retry:** a pull app is connected to its GitHub pushes only after the
-  first install passes validate. Until then, "Retry now" and the automatic
-  retry both fetch the branch and check out its tip (there is no pinned
-  release yet). After a healthy release exists, retry fetches if needed but
-  stays on that commit — it does not deploy new branch commits.
+  first install passes validate. **Redeploy** and **Retry now** always fetch
+  the branch tip (origin/main by default) and rebuild from that commit.
+  Automatic retries of a failed reconcile stay on the current release so a
+  flaky step does not silently deploy new code.
 - **Remove:** dashboard **Delete** (on every app card) or `cogs remove <app>`.
 
 ## `wrangler.toml` and `package.json`

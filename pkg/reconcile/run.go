@@ -28,6 +28,7 @@ import (
 type Options struct {
 	Commit       string
 	ForceRebuild bool
+	FollowBranch bool     // manual Redeploy/Retry: origin/<branch> tip, not the pin
 	StagesOnly   []string // empty = all
 }
 
@@ -104,12 +105,12 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		if gitRel != "" && filepath.Clean(gitRel) != "." {
 			gitRoot := filepath.Join(wsRoot, filepath.FromSlash(gitRel))
 			cur, _ := release.ReadCurrent(wsRoot, app.ID)
-			ref := deploy.RefForReconcile(opts.Commit, cur, app.Branch)
+			ref := deploy.RefForReconcile(opts.Commit, cur, app.Branch, opts.FollowBranch)
 			sha, err := deploy.SyncCheckout(ctx, gitRoot, ref, githubauth.Token(wsRoot))
 			if err != nil {
 				return err
 			}
-			if buildCommit == "" {
+			if opts.FollowBranch || buildCommit == "" {
 				buildCommit = sha
 			}
 		}

@@ -10,17 +10,26 @@ import (
 )
 
 func TestRefForReconcilePrefersPinThenBranch(t *testing.T) {
-	if got := RefForReconcile("abc", "def", "main"); got != "abc" {
+	if got := RefForReconcile("abc", "def", "main", false); got != "abc" {
 		t.Fatalf("opts.Commit: %q", got)
 	}
-	if got := RefForReconcile("", "def", "main"); got != "def" {
+	if got := RefForReconcile("", "def", "main", false); got != "def" {
 		t.Fatalf("current release: %q", got)
 	}
-	if got := RefForReconcile("", "", "main"); got != "origin/main" {
+	if got := RefForReconcile("", "", "main", false); got != "origin/main" {
 		t.Fatalf("branch tip: %q", got)
 	}
-	if got := RefForReconcile("", "", ""); got != "origin/main" {
+	if got := RefForReconcile("", "", "", false); got != "origin/main" {
 		t.Fatalf("default branch: %q", got)
+	}
+}
+
+func TestRefForReconcileManualFollowsBranchIgnoresPin(t *testing.T) {
+	if got := RefForReconcile("", "def", "main", true); got != "origin/main" {
+		t.Fatalf("manual should ignore pin: %q", got)
+	}
+	if got := RefForReconcile("abc", "def", "main", true); got != "abc" {
+		t.Fatalf("explicit commit still wins: %q", got)
 	}
 }
 
@@ -45,7 +54,7 @@ func TestSyncCheckoutFetchesBranchWhenUnpinned(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := SyncCheckout(context.Background(), clone, RefForReconcile("", "", "main"), "")
+	got, err := SyncCheckout(context.Background(), clone, RefForReconcile("", "", "main", false), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +76,7 @@ func TestSyncCheckoutKeepsPinnedReleaseWhenBranchMoves(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := SyncCheckout(context.Background(), clone, RefForReconcile("", shaA, "main"), "")
+	got, err := SyncCheckout(context.Background(), clone, RefForReconcile("", shaA, "main", false), "")
 	if err != nil {
 		t.Fatal(err)
 	}

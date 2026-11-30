@@ -255,16 +255,25 @@ func (s *Server) handleRedeploy(w http.ResponseWriter, r *http.Request, user *ad
 		http.Error(w, "bad json", http.StatusBadRequest)
 		return
 	}
-	resp, err := s.supCall(supervisor.Request{
-		Op: "redeploy", Session: sessionFromRequest(r), App: body.App,
-	})
-	if err != nil || !resp.OK {
-		http.Error(w, errMsg(resp, err), http.StatusBadGateway)
+	if strings.TrimSpace(body.App) == "" {
+		http.Error(w, "app required", http.StatusBadRequest)
 		return
 	}
+	if !user.IsRoot && !user.HasPermission(body.App, adminstore.PermRedeploy) {
+		http.Error(w, "denied", http.StatusForbidden)
+		return
+	}
+	_, mgr, err := s.ensureState()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	// Same path as Retry now: fetch origin/<branch> and rebuild. The old
+	// supervisor.Redeploy path built a worktree tip but left a pinned
+	// release's live clone in place, and did not run the full reconcile.
+	mgr.RetryNow(body.App, reconcile.Options{FollowBranch: true, ForceRebuild: true})
 	_ = s.Store.WriteAudit(r.Context(), user, "redeploy", body.App)
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(resp.Data)
+	writeJSON(w, map[string]string{"status": "queued", "app": body.App})
 }
 
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request, user *adminstore.EffectiveUser) {
@@ -278,9 +287,9 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request, user *a
 		return
 	}
 	type row struct {
-		ID       int64            `json:"id"`
-		Username string           `json:"username"`
-		IsRoot   bool             `json:"is_root"`
+		ID       int64              `json:"id"`
+		Username string             `json:"username"`
+		IsRoot   bool               `json:"is_root"`
 		Grants   []adminstore.Grant `json:"grants,omitempty"`
 	}
 	var out []row

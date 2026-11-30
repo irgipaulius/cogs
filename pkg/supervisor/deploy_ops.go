@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os/exec"
 
-	"github.com/irgipaulius/cogs/pkg/appcfg"
 	"github.com/irgipaulius/cogs/pkg/cockpit"
 	"github.com/irgipaulius/cogs/pkg/deploy"
+	"github.com/irgipaulius/cogs/pkg/reconcile"
+	"github.com/irgipaulius/cogs/pkg/state"
 	"github.com/irgipaulius/cogs/pkg/workspace"
 )
 
@@ -43,41 +43,15 @@ func rollbackApp(ctx context.Context, wsRoot, appName string) (string, error) {
 }
 
 func redeployApp(ctx context.Context, wsRoot, appName string) (detail string, err error) {
-	_, ws, err := workspace.FindRoot(wsRoot)
+	st, err := state.Open(wsRoot)
 	if err != nil {
 		return "", err
 	}
-	appDir, err := workspace.ResolveApp(wsRoot, ws, appName)
-	if err != nil {
+	defer st.Close()
+	if err := reconcile.Run(ctx, st, appName, reconcile.Options{FollowBranch: true, ForceRebuild: true}); err != nil {
 		return "", err
 	}
-	cfg, err := appcfg.Load(appDir)
-	if err != nil {
-		return "", err
-	}
-	if cfg.DeployMode != appcfg.DeployPull && cfg.Kind != "combined" {
-		if bin, e := exec.LookPath("cogs"); e == nil {
-			cmd := exec.CommandContext(ctx, bin, "launch", appDir, "--quick", "-y", "--no-serve")
-			cmd.Dir = wsRoot
-			out, err := cmd.CombinedOutput()
-			detail = string(out)
-			if err != nil {
-				return detail, fmt.Errorf("frontend redeploy: %w", err)
-			}
-		}
-	}
-	if cfg.Kind == "combined" {
-		if bin, e := exec.LookPath("cogs"); e == nil {
-			cmd := exec.CommandContext(ctx, bin, "launch", appDir, "--quick", "-y", "--no-serve", "--skip-pages")
-			cmd.Dir = wsRoot
-			out, _ := cmd.CombinedOutput()
-			detail = string(out)
-			_ = cmd.Run()
-		}
-	}
-	return deploy.DeployBackend(ctx, wsRoot, deploy.Options{
-		AppID: appName, Mode: cfg.DeployMode, Action: "redeploy",
-	})
+	return "redeployed origin branch tip", nil
 }
 
 func hasApp(wsRoot, name string) bool {

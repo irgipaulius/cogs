@@ -8,10 +8,15 @@ import (
 )
 
 // RefForReconcile is the git ref the source stage should check out: an
-// explicit commit, else the pinned current release, else origin/<branch>.
-func RefForReconcile(commit, currentRelease, branch string) string {
+// explicit commit (rollback), else origin/<branch> when followBranch is set
+// (dashboard Redeploy / Retry), else the pinned current release, else
+// origin/<branch>.
+func RefForReconcile(commit, currentRelease, branch string, followBranch bool) string {
 	if s := strings.TrimSpace(commit); s != "" {
 		return s
+	}
+	if followBranch {
+		return branchRef(branch)
 	}
 	if s := strings.TrimSpace(currentRelease); s != "" {
 		return s

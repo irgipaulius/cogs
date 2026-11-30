@@ -126,6 +126,9 @@ func (m *Manager) mergePending(appID string, opts Options) {
 	if opts.ForceRebuild {
 		cur.ForceRebuild = true
 	}
+	if opts.FollowBranch {
+		cur.FollowBranch = true
+	}
 	if len(opts.StagesOnly) > 0 {
 		cur.StagesOnly = opts.StagesOnly
 	}
