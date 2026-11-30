@@ -117,7 +117,7 @@ func writePlaceholderWorker(appDir, workerName, pageHost string) (genDir string,
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	page := "<!doctype html><meta charset=utf-8><title>Deploying</title><p>This app is being built by Workers Builds. Reload in a few minutes.</p>\n"
+	page := renderPlaceholderPage(placeholderDisplayName(workerName, pageHost))
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(page), 0o644); err != nil {
 		return "", err
 	}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="18">
+<title>{{APP}} is being built…</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 42%, #2a1a0c 0%, #0c0e14 58%, #08090c 100%);
+    color: #ece7df;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    width: min(420px, 92vw);
+    text-align: center;
+    padding: 28px 16px 36px;
+  }
+  .stage {
+    position: relative;
+    width: min(320px, 80vw);
+    margin: 0 auto;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 10% 6% 16%;
+    background: radial-gradient(ellipse at 50% 48%, rgba(246,130,29,.28), transparent 68%);
+    filter: blur(22px);
+    pointer-events: none;
+  }
+  .stage svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+  .cw, .ccw {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cw 10s linear infinite;
+  }
+  .ccw { animation-name: ccw; }
+  .b { animation-duration: 6.25s; }
+  .c { animation-duration: 5s; }
+  @keyframes cw { to { transform: rotate(360deg); } }
+  @keyframes ccw { to { transform: rotate(-360deg); } }
+  h1 {
+    margin: 18px 0 8px;
+    font-size: clamp(1.35rem, 4.6vw, 1.85rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  p {
+    margin: 0;
+    color: #9b958b;
+    font-size: 0.98rem;
+    letter-spacing: 0.01em;
+  }
+  .brand {
+    margin-top: 28px;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #6f6a63;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cw, .ccw { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main data-cogs-placeholder>
+  <div class="stage" aria-hidden="true">
+    <svg viewBox="35.1 31.1 226.9 166.9" role="img" aria-label="Turning cogs">
+      <defs>
+        <radialGradient id="g" cx="32%" cy="28%" r="75%">
+          <stop offset="0%" stop-color="#ffc078"/>
+          <stop offset="45%" stop-color="#f6821d"/>
+          <stop offset="100%" stop-color="#c2560b"/>
+        </radialGradient>
+      </defs>
+      <g transform="translate(81.09 77.09) rotate(22.50)">
+        <g class="ccw c"><path fill="url(#g)" d="M16.40,-3.66L29.73,-3.99L29.73,3.99L16.40,3.66L14.18,9.00L23.85,18.20L18.20,23.85L9.00,14.18L3.66,16.40L3.99,29.73L-3.99,29.73L-3.66,16.40L-9.00,14.18L-18.20,23.85L-23.85,18.20L-14.18,9.00L-16.40,3.66L-29.73,3.99L-29.73,-3.99L-16.40,-3.66L-14.18,-9.00L-23.85,-18.20L-18.20,-23.85L-9.00,-14.18L-3.66,-16.40L-3.99,-29.73L3.99,-29.73L3.66,-16.40L9.00,-14.18L18.20,-23.85L23.85,-18.20L14.18,-9.00ZM8.16,0.00A8.16,8.16 0 1 0 -8.16,0.00A8.16,8.16 0 1 0 8.16,0.00Z"/></g>
+      </g>
+      <g transform="translate(132.00 128.00) rotate(0.00)">
+        <g class="cw"><path fill="url(#g)" d="M40.55,-4.48L53.88,-3.60L53.88,3.60L40.55,4.48L39.18,11.38L51.16,17.29L48.40,23.95L35.75,19.66L31.84,25.51L40.65,35.55L35.55,40.65L25.51,31.84L19.66,35.75L23.95,48.40L17.29,51.16L11.38,39.18L4.48,40.55L3.60,53.88L-3.60,53.88L-4.48,40.55L-11.38,39.18L-17.29,51.16L-23.95,48.40L-19.66,35.75L-25.51,31.84L-35.55,40.65L-40.65,35.55L-31.84,25.51L-35.75,19.66L-48.40,23.95L-51.16,17.29L-39.18,11.38L-40.55,4.48L-53.88,3.60L-53.88,-3.60L-40.55,-4.48L-39.18,-11.38L-51.16,-17.29L-48.40,-23.95L-35.75,-19.66L-31.84,-25.51L-40.65,-35.55L-35.55,-40.65L-25.51,-31.84L-19.66,-35.75L-23.95,-48.40L-17.29,-51.16L-11.38,-39.18L-4.48,-40.55L-3.60,-53.88L3.60,-53.88L4.48,-40.55L11.38,-39.18L17.29,-51.16L23.95,-48.40L19.66,-35.75L25.51,-31.84L35.55,-40.65L40.65,-35.55L31.84,-25.51L35.75,-19.66L48.40,-23.95L51.16,-17.29L39.18,-11.38ZM16.32,0.00A16.32,16.32 0 1 0 -16.32,0.00A16.32,16.32 0 1 0 16.32,0.00Z"/></g>
+      </g>
+      <g transform="translate(210.00 128.00) rotate(162.00)">
+        <g class="ccw b"><path fill="url(#g)" d="M22.45,-3.99L35.79,-3.84L35.79,3.84L22.45,3.99L20.51,9.97L31.21,17.93L26.70,24.14L15.82,16.42L10.73,20.12L14.71,32.86L7.41,35.23L3.14,22.58L-3.14,22.58L-7.41,35.23L-14.71,32.86L-10.73,20.12L-15.82,16.42L-26.70,24.14L-31.21,17.93L-20.51,9.97L-22.45,3.99L-35.79,3.84L-35.79,-3.84L-22.45,-3.99L-20.51,-9.97L-31.21,-17.93L-26.70,-24.14L-15.82,-16.42L-10.73,-20.12L-14.71,-32.86L-7.41,-35.23L-3.14,-22.58L3.14,-22.58L7.41,-35.23L14.71,-32.86L10.73,-20.12L15.82,-16.42L26.70,-24.14L31.21,-17.93L20.51,-9.97ZM10.20,0.00A10.20,10.20 0 1 0 -10.20,0.00A10.20,10.20 0 1 0 10.20,0.00Z"/></g>
+      </g>
+    </svg>
+  </div>
+  <h1>{{APP}} is being built…</h1>
+  <p>This page refreshes itself.</p>
+  <div class="brand">CoGS</div>
+</main>
+<script>
+(function(){
+  var mark="data-cogs-placeholder";
+  function tick(){
+    fetch(location.href,{cache:"no-store",headers:{Accept:"text/html"}})
+      .then(function(r){return r.text()})
+      .then(function(t){if(t.indexOf(mark)===-1)location.reload()})
+      .catch(function(){});
+  }
+  setInterval(tick,8000);
+})();
+</script>
+</body>
+</html>

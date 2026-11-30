@@ -26,10 +26,64 @@ func TestPlaceholderWorkerNeedsNoBuild(t *testing.T) {
 			t.Fatalf("config lacks %q:\n%s", want, cfg)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(app, ".cogs", "placeholder-ui", "index.html")); err != nil {
+	raw, err := os.ReadFile(filepath.Join(app, ".cogs", "placeholder-ui", "index.html"))
+	if err != nil {
 		t.Fatal(err)
+	}
+	page := string(raw)
+	for _, want := range []string{
+		"Demo is being built",
+		"This page refreshes itself",
+		`http-equiv="refresh"`,
+		"prefers-reduced-motion",
+		"data-cogs-placeholder",
+		"<svg",
+	} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("placeholder page lacks %q", want)
+		}
+	}
+	if strings.Contains(page, "https://") || strings.Contains(page, "http://") {
+		t.Fatal("placeholder must not load external assets")
 	}
 	if _, err := os.Stat(filepath.Join(app, "package.json")); err == nil {
 		t.Fatal("placeholder must not create a package.json")
+	}
+}
+
+func TestPlaceholderDisplayName(t *testing.T) {
+	cases := []struct {
+		worker, host, want string
+	}{
+		{"cogs-demo", "demo.example.com", "Demo"},
+		{"cogs-demo", "Demo.Example.COM", "Demo"},
+		{"my-app", "www.example.com", "my-app"},
+		{"my-app", "localhost", "my-app"},
+		{"api", "", "Api"},
+		{"", "", "This app"},
+		{"app", "demo.example.com:443", "Demo"},
+	}
+	for _, tc := range cases {
+		if got := placeholderDisplayName(tc.worker, tc.host); got != tc.want {
+			t.Errorf("placeholderDisplayName(%q, %q) = %q, want %q", tc.worker, tc.host, got, tc.want)
+		}
+	}
+}
+
+func TestPlaceholderPageEscapesAppName(t *testing.T) {
+	app := t.TempDir()
+	if _, err := writePlaceholderWorker(app, "app", `<script>.example.com`); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(app, ".cogs", "placeholder-ui", "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(raw)
+	if strings.Contains(page, "<script> is being built") || strings.Contains(page, "<script>.") {
+		t.Fatal("unescaped host label in placeholder page")
+	}
+	if !strings.Contains(page, "&lt;script&gt; is being built") {
+		t.Fatalf("expected escaped app name, got %s", page)
 	}
 }
