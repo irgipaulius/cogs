@@ -190,5 +190,5 @@ func EnsureDNS(ctx context.Context, cfg Config, st *state.Store, app state.AppVi
 			return err
 		}
 	}
-	return dropStalePublicHosts(ctx, cfg, st, app, accountID, tunnelID, pageHost, apiHost, m.IsCombined())
+	return dropStalePublicHosts(ctx, cfg, st, app, accountID, tunnelID, pageHost, apiHost, localSvc, m.IsCombined())
 }

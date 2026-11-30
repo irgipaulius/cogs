@@ -48,3 +48,27 @@ func TestPruneIngressDropsStaleHostKeepsOthers(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestDropSetKeepsStaleDNSAfterClaimsAreGone(t *testing.T) {
+	desired := desiredHosts("app.example.com", "app.example.com", true)
+	owned := []state.OwnedResource{
+		{Kind: "dns_record", ExternalID: "drop", MetaJSON: `{"hostname":"app-api.example.com","zone_id":"z"}`},
+	}
+	got := dropSet(owned, nil, desired)
+	if !got["app-api.example.com"] || got["app.example.com"] {
+		t.Fatalf("drop set %v", got)
+	}
+}
+
+func TestStaleIngressHostsDropsOrphanSameService(t *testing.T) {
+	desired := desiredHosts("app.example.com", "app.example.com", true)
+	got := staleIngressHosts([]ingressRule{
+		{Hostname: "app-api.example.com", Service: "http://127.0.0.1:18810"},
+		{Hostname: "app.example.com", Service: "http://127.0.0.1:18810"},
+		{Hostname: "other.example.com", Service: "http://127.0.0.1:19999"},
+		{Service: "http_status:404"},
+	}, desired, "http://127.0.0.1:18810")
+	if !got["app-api.example.com"] || got["app.example.com"] || got["other.example.com"] || len(got) != 1 {
+		t.Fatalf("stale ingress %v", got)
+	}
+}
