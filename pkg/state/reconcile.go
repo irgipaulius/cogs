@@ -91,6 +91,12 @@ func (s *Store) ListOwned(appID string) ([]OwnedResource, error) {
 	return out, rows.Err()
 }
 
+// DeleteOwned removes one owned resource row after that resource is gone.
+func (s *Store) DeleteOwned(appID, kind, externalID string) error {
+	_, err := s.db.Exec(`DELETE FROM app_owned WHERE app_id=? AND kind=? AND external_id=?`, appID, kind, externalID)
+	return err
+}
+
 // ClearOwned removes all owned rows for an app after GC.
 func (s *Store) ClearOwned(appID string) error {
 	_, err := s.db.Exec(`DELETE FROM app_owned WHERE app_id=?`, appID)

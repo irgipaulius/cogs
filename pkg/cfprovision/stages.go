@@ -87,8 +87,11 @@ func EnsureTunnel(ctx context.Context, cfg Config, st *state.Store, app state.Ap
 // EnsureWorker deploys Worker + custom domain routes for page host.
 func EnsureWorker(ctx context.Context, cfg Config, st *state.Store, app state.AppView, appDir string) error {
 	m, err := launch.Load(appDir)
-	if err != nil || m.IsCombined() {
+	if err != nil {
 		return err
+	}
+	if m.IsCombined() {
+		return retireFrontend(ctx, cfg, st, app, appDir)
 	}
 	appCfg, err := appcfg.Load(appDir)
 	if err != nil {
@@ -176,9 +179,10 @@ func EnsureDNS(ctx context.Context, cfg Config, st *state.Store, app state.AppVi
 		if err := ensureTunnelIngress(ctx, cfg.Client, accountID, tunnelID, pageHost, localSvc); err != nil {
 			return err
 		}
-		return ensureTunnelDNS(ctx, cfg, st, app.ID, accountID, tunnelID, pageHost, "page")
-	}
-	if apiHost != "" {
+		if err := ensureTunnelDNS(ctx, cfg, st, app.ID, accountID, tunnelID, pageHost, "page"); err != nil {
+			return err
+		}
+	} else if apiHost != "" {
 		if err := ensureTunnelIngress(ctx, cfg.Client, accountID, tunnelID, apiHost, localSvc); err != nil {
 			return err
 		}
@@ -186,5 +190,5 @@ func EnsureDNS(ctx context.Context, cfg Config, st *state.Store, app state.AppVi
 			return err
 		}
 	}
-	return nil
+	return dropStalePublicHosts(ctx, cfg, st, app, accountID, tunnelID, pageHost, apiHost, m.IsCombined())
 }

@@ -63,6 +63,7 @@ Push to main ──► Workers Builds (npm run build + wrangler deploy)
 
 - **UI hostname** (`todo.<zone>`): Worker custom domain + DNS (not Cloudflare Pages upload for split apps).
 - **API hostname** (`todo-api.<zone>`): unchanged — Tunnel → loopback Go process.
+- **Combined** apps serve UI and API on the page hostname only. The next reconcile creates that tunnel DNS record, then deletes any leftover API hostname, ingress rule, and static Worker this app used to own.
 
 **Admin** stays **combined**: one hostname, SPA embedded in the Go binary. A failed Workers Builds frontend must not take down mission control.
 

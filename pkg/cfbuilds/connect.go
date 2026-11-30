@@ -146,6 +146,17 @@ func (c *Client) ConnectWorker(scriptTag string, repo GitRepository, s Settings)
 	}
 }
 
+// DisconnectWorker removes the Workers Builds configuration for a Worker so a
+// later push cannot redeploy it. Missing configs are already disconnected.
+func (c *Client) DisconnectWorker(scriptTag string) error {
+	_, err := c.do(http.MethodDelete, fmt.Sprintf("/accounts/%s/builds/workers/%s", c.AccountID, scriptTag), nil)
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && (apiErr.hasCode(codeNoBuildConfig) || apiErr.Status == http.StatusNotFound) {
+		return nil
+	}
+	return err
+}
+
 // BuildToken is a Workers Builds build token (used by Builds to deploy the Worker).
 type BuildToken struct {
 	UUID string `json:"build_token_uuid"`

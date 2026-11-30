@@ -81,6 +81,41 @@ func mergeIngress(existing []ingressRule, hostname, localService string) []ingre
 	return out
 }
 
+// pruneIngress drops this app's stale hostnames and keeps every other rule,
+// including hostnames CoGS did not write.
+func pruneIngress(existing []ingressRule, drop map[string]bool) []ingressRule {
+	var out []ingressRule
+	for _, r := range existing {
+		host := strings.ToLower(strings.TrimSpace(r.Hostname))
+		if host == "" {
+			continue
+		}
+		if drop[host] {
+			continue
+		}
+		out = append(out, r)
+	}
+	out = append(out, ingressRule{Service: "http_status:404"})
+	return out
+}
+
+func pruneTunnelIngress(ctx context.Context, c *cfclient.Client, accountID, tunnelID string, drop map[string]bool) error {
+	if len(drop) == 0 {
+		return nil
+	}
+	ingress, err := getTunnelIngress(ctx, c, accountID, tunnelID)
+	if err != nil {
+		return err
+	}
+	next := pruneIngress(ingress, drop)
+	body := map[string]any{
+		"config": map[string]any{"ingress": next},
+	}
+	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/cfd_tunnel/%s/configurations", accountID, tunnelID)
+	_, err = c.Do(ctx, cftoken.ScopeAPI, http.MethodPut, apiURL, body)
+	return err
+}
+
 func deleteTunnel(ctx context.Context, c *cfclient.Client, accountID, tunnelID string) error {
 	apiURL := fmt.Sprintf("https://api.cloudflare.com/client/v4/accounts/%s/cfd_tunnel/%s", accountID, tunnelID)
 	// Cloudflare refuses to delete a tunnel that still lists connections, and

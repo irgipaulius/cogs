@@ -123,8 +123,11 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		d.Present = true
 		d.AppPath = filepath.ToSlash(appRel)
 		d.GitRoot = filepath.ToSlash(gitRel)
+		if cfg, err := appcfg.Load(appDir); err == nil {
+			d = applyManifestDesired(d, cfg)
+		}
 		if needsPatchAppMeta(app, appDir) {
-			if err := appadd.PatchAppMeta(appDir, app.Repo, app.DeployMode, app.Zone, app.PageSubdomain, app.PageSubdomain == "" && app.Zone != ""); err != nil {
+			if err := appadd.PatchAppMeta(appDir, d.Repo, d.DeployMode, d.Zone, d.PageSubdomain, d.PageSubdomain == "" && d.Zone != ""); err != nil {
 				return err
 			}
 		}

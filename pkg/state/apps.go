@@ -217,6 +217,40 @@ func (s *Store) ClaimHostname(appID, hostname, kind string) error {
 	})
 }
 
+// HostnameClaim is one public hostname this app owns in the hostnames table.
+type HostnameClaim struct {
+	Hostname string
+	Kind     string
+}
+
+// ListHostnames returns hostname claims for an app.
+func (s *Store) ListHostnames(appID string) ([]HostnameClaim, error) {
+	rows, err := s.db.Query(`SELECT hostname, kind FROM hostnames WHERE app_id=?`, appID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []HostnameClaim
+	for rows.Next() {
+		var c HostnameClaim
+		if err := rows.Scan(&c.Hostname, &c.Kind); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// DropHostname removes one hostname claim for an app.
+func (s *Store) DropHostname(appID, hostname string) error {
+	hostname = strings.ToLower(strings.TrimSpace(hostname))
+	_, err := s.db.Exec(`DELETE FROM hostnames WHERE app_id=? AND hostname=?`, appID, hostname)
+	if err == nil {
+		s.notify()
+	}
+	return err
+}
+
 // CheckHostnames returns an error if page or api host conflict with another app.
 func (s *Store) CheckHostnames(appID, pageSub, apiSub, zone string) error {
 	appID = strings.TrimSpace(appID)
