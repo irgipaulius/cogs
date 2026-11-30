@@ -11,9 +11,9 @@ import (
 
 	"github.com/irgipaulius/cogs/pkg/appadd"
 	"github.com/irgipaulius/cogs/pkg/appcfg"
+	"github.com/irgipaulius/cogs/pkg/apppath"
 	"github.com/irgipaulius/cogs/pkg/ghcli"
 	"github.com/irgipaulius/cogs/pkg/gitpublic"
-	"github.com/irgipaulius/cogs/pkg/apppath"
 	"github.com/irgipaulius/cogs/pkg/hostenv"
 )
 
@@ -94,11 +94,10 @@ func MaterializeRepo(ctx context.Context, wsRoot, fullName string) (string, erro
 	}
 	dest := hostenvClone(wsRoot, fullName)
 	if isGitCheckout(dest) {
-		if st, _ := ghcli.Status(ctx); st.LoggedIn {
-			cmd := exec.CommandContext(ctx, "git", "-C", dest, "pull", "--ff-only")
-			cmd.Env = hostenv.CLIEnv(wsRoot)
-			_, _ = cmd.CombinedOutput()
-		}
+		// The reconcile source stage fetches and checks out the intended
+		// commit. Do not pull here: a silent ff-only pull is skipped without
+		// gh, fails on a dirty tree (PatchAppMeta), and would move a pinned
+		// release onto origin/main.
 		return dest, nil
 	}
 	_ = os.RemoveAll(dest)

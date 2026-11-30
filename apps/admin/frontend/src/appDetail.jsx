@@ -14,7 +14,7 @@ export const DELETE_CONFIRM = (name) =>
 
 // Reconcile failures are retried by cogs up; the button only skips the wait.
 export const RETRY_TIP =
-  'CoGS retries failed reconciles by itself (about every 3 minutes, backing off up to 15 min). Retry now re-runs the whole reconcile immediately and changes nothing else; if the error says what to change, change that first.';
+  'CoGS retries failed reconciles by itself (about every 3 minutes, backing off up to 15 min). Retry now skips the wait. If there is no healthy release yet, it fetches the branch tip; otherwise it retries the current release.';
 
 const APP_TABS = [
   { id: 'hosting', label: 'Hosting' },

@@ -17,6 +17,7 @@ import (
 	"github.com/irgipaulius/cogs/pkg/cfprovision"
 	"github.com/irgipaulius/cogs/pkg/deploy"
 	"github.com/irgipaulius/cogs/pkg/gitconfig"
+	"github.com/irgipaulius/cogs/pkg/githubauth"
 	"github.com/irgipaulius/cogs/pkg/gomod"
 	"github.com/irgipaulius/cogs/pkg/launch"
 	"github.com/irgipaulius/cogs/pkg/release"
@@ -95,6 +96,22 @@ func runPipeline(ctx context.Context, st *state.Store, app state.AppView, runID 
 		appDir, gitRel, err = appinstall.ResolveAppDir(ctx, wsRoot, app.ID, app.Repo)
 		if err != nil {
 			return err
+		}
+		// Clones are a cache. Fetch and check out the intended commit before
+		// validate. No current release means origin/<branch> (a failed first
+		// install picks up a later push). A pinned release stays on that SHA.
+		// Never reset the workspace checkout itself.
+		if gitRel != "" && filepath.Clean(gitRel) != "." {
+			gitRoot := filepath.Join(wsRoot, filepath.FromSlash(gitRel))
+			cur, _ := release.ReadCurrent(wsRoot, app.ID)
+			ref := deploy.RefForReconcile(opts.Commit, cur, app.Branch)
+			sha, err := deploy.SyncCheckout(ctx, gitRoot, ref, githubauth.Token(wsRoot))
+			if err != nil {
+				return err
+			}
+			if buildCommit == "" {
+				buildCommit = sha
+			}
 		}
 		_ = gitconfig.EnsureSafeDirectory(ctx, wsRoot, wsRoot)
 		appRel, _ := filepath.Rel(wsRoot, appDir)
