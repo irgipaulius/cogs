@@ -43,8 +43,15 @@ func TestPlaceholderWorkerNeedsNoBuild(t *testing.T) {
 			t.Fatalf("placeholder page lacks %q", want)
 		}
 	}
-	if strings.Contains(page, "https://") || strings.Contains(page, "http://") {
+	if pageHasExternalAsset(page) {
 		t.Fatal("placeholder must not load external assets")
+	}
+	spinner, err := os.ReadFile(filepath.Join("..", "..", "docs", "brand", "spinner.svg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(page, strings.TrimSpace(string(spinner))) {
+		t.Fatal("placeholder must inline docs/brand/spinner.svg unchanged")
 	}
 	if _, err := os.Stat(filepath.Join(app, "package.json")); err == nil {
 		t.Fatal("placeholder must not create a package.json")
@@ -86,4 +93,11 @@ func TestPlaceholderPageEscapesAppName(t *testing.T) {
 	if !strings.Contains(page, "&lt;script&gt; is being built") {
 		t.Fatalf("expected escaped app name, got %s", page)
 	}
+}
+
+// pageHasExternalAsset reports http(s) URLs that would be fetched, ignoring
+// SVG namespace identifiers (not network requests).
+func pageHasExternalAsset(page string) bool {
+	s := strings.ReplaceAll(page, `xmlns="http://www.w3.org/2000/svg"`, "")
+	return strings.Contains(s, "https://") || strings.Contains(s, "http://")
 }
