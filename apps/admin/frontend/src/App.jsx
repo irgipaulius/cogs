@@ -12,6 +12,7 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { AppDetailView, RETRY_TIP, DELETE_CONFIRM, deployModeLabel } from './appDetail.jsx';
+import { installRows, runtimeAppNames } from './appCards.js';
 import { AddAppModal, AddAppTrigger } from './AddAppModal.jsx';
 import { CogsMark, CogsLogo } from './CogsMark.jsx';
 
@@ -328,15 +329,7 @@ export default function App() {
     return `${labels[cur] || cur} (${n}/${RECONCILE_STAGES.length})`;
   };
 
-  const activeReconcile = useMemo(
-    () =>
-      (reconcileApps || []).filter(
-        (a) =>
-          a.present &&
-          (!a.converged || a.reconcile_status === 'running'),
-      ),
-    [reconcileApps],
-  );
+  const activeReconcile = useMemo(() => installRows(reconcileApps), [reconcileApps]);
 
   // CoGS state is the only source of the app list (board.apps); deploy history
   // and metrics may still mention removed apps.
@@ -620,14 +613,7 @@ export default function App() {
                   </div>
                 );
               })}
-              {appsList
-                .filter(
-                  (name) =>
-                    !activeReconcile.some(
-                      (a) => a.id === name && a.reconcile_status === 'running',
-                    ),
-                )
-                .map((name) => {
+              {runtimeAppNames(appsList, activeReconcile).map((name) => {
                 const m = appMetrics(name);
                 const meta = appMeta(name);
                 const t = appTel(name);
